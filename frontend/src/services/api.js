@@ -1,0 +1,123 @@
+import axios from 'axios';
+
+const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
+
+const api = axios.create({
+  baseURL: BASE_URL,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('access_token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (res) => res,
+  async (error) => {
+    const original = error.config;
+    if (error.response?.status === 401 && !original._retry) {
+      original._retry = true;
+      try {
+        const refresh = localStorage.getItem('refresh_token');
+        const { data } = await axios.post(`${BASE_URL}/auth/token/refresh/`, { refresh });
+        localStorage.setItem('access_token', data.access);
+        original.headers.Authorization = `Bearer ${data.access}`;
+        return api(original);
+      } catch {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const authAPI = {
+  login:          (email, password) => api.post('/auth/login/', { email, password }),
+  register:       (data)            => api.post('/auth/register/', data),
+  me:             ()                => api.get('/auth/me/'),
+  updateMe:       (data)            => api.patch('/auth/me/', data),
+  changePassword: (data)            => api.post('/auth/change-password/', data),
+};
+
+export const projectsAPI = {
+  list:            (params)       => api.get('/projects/', { params }),
+  create:          (data)         => api.post('/projects/', data),
+  get:             (id)           => api.get(`/projects/${id}/`),
+  update:          (id, data)     => api.patch(`/projects/${id}/`, data),
+  delete:          (id)           => api.delete(`/projects/${id}/`),
+  updateStatus:    (id, status)   => api.patch(`/projects/${id}/status/`, { status }),
+  uploadPhoto:     (id, fd)       => api.post(`/projects/${id}/photos/`, fd, { headers:{'Content-Type':'multipart/form-data'} }),
+  getMilestones:   (pid)          => api.get(`/projects/${pid}/milestones/`),
+  createMilestone: (pid, data)    => api.post(`/projects/${pid}/milestones/`, data),
+  updateMilestone: (id, data)     => api.patch(`/projects/milestones/${id}/`, data),
+  submitMilestone: (id, notes)    => api.post(`/projects/milestones/${id}/submit/`, { notes }),
+  approveMilestone:(id)           => api.post(`/projects/milestones/${id}/approve/`),
+  getChangeOrders: (pid)          => api.get(`/projects/${pid}/change-orders/`),
+  createChangeOrder:(pid, data)   => api.post(`/projects/${pid}/change-orders/`, data),
+};
+
+export const designsAPI = {
+  list:    (params)          => api.get('/designs/', { params }),
+  create:  (data)            => api.post('/designs/', data),
+  get:     (id)              => api.get(`/designs/${id}/`),
+  update:  (id, data)        => api.patch(`/designs/${id}/`, data),
+  approve: (id, feedback)    => api.post(`/designs/${id}/approve/`, { feedback }),
+  reject:  (id, notes)       => api.post(`/designs/${id}/reject/`, { notes }),
+};
+
+export const contractorsAPI = {
+  list:            (params) => api.get('/contractors/profiles/', { params }),
+  get:             (id)     => api.get(`/contractors/profiles/${id}/`),
+  myProfile:       ()       => api.get('/contractors/profiles/me/'),
+  updateMyProfile: (data)   => api.patch('/contractors/profiles/me/', data),
+  listBids:        (params) => api.get('/contractors/bids/', { params }),
+  createBid:       (data)   => api.post('/contractors/bids/', data),
+  acceptBid:       (id)     => api.post(`/contractors/bids/${id}/accept/`),
+  getReviews:      (cid)    => api.get(`/contractors/${cid}/reviews/`),
+};
+
+export const paymentsAPI = {
+  list:          (params) => api.get('/payments/', { params }),
+  createIntent:  (mid)    => api.post('/payments/create-intent/', { milestone_id: mid }),
+  releasePayment:(mid)    => api.post(`/payments/milestones/${mid}/release/`),
+  summary:       ()       => api.get('/payments/summary/'),
+};
+
+export const aiDesignAPI = {
+  // design_type: 'interior' | 'exterior' | 'floor'
+  generate:           (data)              => api.post('/ai/generate/', data),
+  history:            (params)            => api.get('/ai/history/', { params }),
+  saved:              ()                  => api.get('/ai/saved/'),
+  get:                (id)                => api.get(`/ai/${id}/`),
+  save:               (id, data)          => api.post(`/ai/${id}/save/`, data),
+  delete:             (id)                => api.delete(`/ai/${id}/`),
+  refinePrompt:       (id)                => api.post(`/ai/${id}/refine-prompt/`),
+  checkCompatibility: (ai_id, project_id) => api.post('/ai/compatibility/', { ai_request_id: ai_id, project_id }),
+
+  // Shortcuts by type
+  generateInterior: (data) => api.post('/ai/generate/', { ...data, design_type:'interior' }),
+  generateExterior: (data) => api.post('/ai/generate/', { ...data, design_type:'exterior' }),
+  generateFloor:    (data) => api.post('/ai/generate/', { ...data, design_type:'floor' }),
+};
+
+export const room3dAPI = {
+  getFurniture:  (params)        => api.get('/room3d/furniture/', { params }),
+  getCategories: ()              => api.get('/room3d/furniture/categories/'),
+  listDesigns:   (params)        => api.get('/room3d/designs/', { params }),
+  createDesign:  (data)          => api.post('/room3d/designs/', data),
+  getDesign:     (id)            => api.get(`/room3d/designs/${id}/`),
+  updateDesign:  (id, data)      => api.patch(`/room3d/designs/${id}/`, data),
+  deleteDesign:  (id)            => api.delete(`/room3d/designs/${id}/`),
+  saveLayout:    (did, data)     => api.post(`/room3d/designs/${did}/save-layout/`, data),
+  placeItem:     (did, data)     => api.post(`/room3d/designs/${did}/items/`, data),
+  updateItem:    (iid, data)     => api.patch(`/room3d/items/${iid}/`, data),
+  removeItem:    (iid)           => api.delete(`/room3d/items/${iid}/remove/`),
+  generatePrompt:(did)           => api.post(`/room3d/designs/${did}/generate-prompt/`),
+  seed:          ()              => api.post('/room3d/seed/'),
+};
+
+export default api;

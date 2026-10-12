@@ -1,0 +1,4 @@
+from django.apps import AppConfig
+class Room3dConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'apps.room3d'

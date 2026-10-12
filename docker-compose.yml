@@ -1,0 +1,115 @@
+version: "3.9"
+
+# ──────────────────────────────────────────────────────
+# Renovation Platform — Violet/Magenta theme
+# 4 services: db → backend → frontend → nginx
+#
+# Start:  cp .env.example .env && bash scripts/start.sh
+# ──────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL ─────────────────────────────────────
+  db_service:
+    image: postgres:16-alpine
+    container_name: renovation_db
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    environment:
+      POSTGRES_DB:       ${DB_NAME:-renovation_db}
+      POSTGRES_USER:     ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-renovation_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [renovation_net]
+
+  # ── Django + Gunicorn ───────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: renovation_backend
+    restart: unless-stopped
+    depends_on:
+      db_service:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_HOST: db_service
+      DEBUG: "True"
+      ALLOWED_HOSTS: "localhost,127.0.0.1,backend,0.0.0.0"
+      CORS_ALLOWED_ORIGINS: "http://localhost,http://localhost:3000,http://127.0.0.1,http://127.0.0.1:3000"
+    volumes:
+      - static_files:/app/staticfiles
+      - media_files:/app/media
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL","python manage.py check --database default 2>/dev/null && echo ok"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+    networks: [renovation_net]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+  # ── React SPA (served by `serve`) ──────────────────
+  front:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: renovation_frontend
+    restart: unless-stopped
+    environment:
+      REACT_APP_API_URL: http://localhost:8000/api
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL","wget -qO- http://localhost:3000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks: [renovation_net]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+  # ── Nginx reverse proxy ─────────────────────────────
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: renovation_nginx
+    restart: unless-stopped
+    depends_on: [backend, front]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - static_files:/app/staticfiles:ro
+      - media_files:/app/media:ro
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [renovation_net]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+
+volumes:
+  postgres_data:
+  static_files:
+  media_files:
+
+networks:
+  renovation_net:
+    driver: bridge

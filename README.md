@@ -1,0 +1,272 @@
+# Renovation Platform
+
+A full-stack renovation platform like Block Renovation — with an AI Design Studio powered by Claude, milestone-based Stripe payments, contractor bidding, and design compatibility scoring.
+
+---
+
+## Architecture
+
+```
+Browser :80
+    │
+    ▼
+┌─────────────────────────────────┐
+│   nginx  (reverse proxy)        │
+│  /api/* ──► backend:8000        │
+│  /      ──► frontend:80         │
+└─────────┬───────────────────────┘
+          │
+   ┌──────┴──────┐     ┌──────────────┐
+   │  Django     │     │  React       │
+   │  Gunicorn   │     │  Nginx SPA   │
+   │  :8000      │     │  :80         │
+   └──────┬──────┘     └──────────────┘
+          │
+   ┌──────▼──────┐
+   │ PostgreSQL  │
+   │   :5432     │
+   └─────────────┘
+```
+
+## Services
+
+| Container | Image | Role |
+|-----------|-------|------|
+| `db` | postgres:15-alpine | Primary database |
+| `backend` | python:3.11-slim (multi-stage) | Django + Gunicorn |
+| `frontend` | node:20 → nginx:1.25 (multi-stage) | React SPA |
+| `nginx` | nginx:1.25-alpine | Reverse proxy + rate limiting |
+
+---
+
+## Quick start with Docker
+
+### Prerequisites
+- Docker 24+  and  Docker Compose v2
+
+### 1. Configure environment
+```bash
+cp .env.example .env
+# Then open .env and fill in:
+#   ANTHROPIC_API_KEY   — from console.anthropic.com
+#   STRIPE_SECRET_KEY   — from dashboard.stripe.com
+#   STRIPE_PUBLISHABLE_KEY
+#   DB_PASSWORD         — any strong password
+#   SECRET_KEY          — any long random string
+```
+
+### 2. Start everything
+```bash
+bash scripts/start.sh
+```
+
+The script builds images, starts all 4 containers, runs migrations, and creates a default admin.
+
+### 3. Open the platform
+
+| URL | What |
+|-----|------|
+| http://localhost | React frontend |
+| http://localhost/admin | Django admin |
+| http://localhost/api | REST API |
+
+**Default admin login:** `admin@renovationplatform.com` / `admin123`
+
+---
+
+## Docker commands
+
+```bash
+# Build and start
+docker compose up -d --build
+
+# View logs
+docker compose logs -f backend
+docker compose logs -f nginx
+
+# Django management
+docker compose exec backend python manage.py migrate
+docker compose exec backend python manage.py makemigrations
+docker compose exec backend python manage.py createsuperuser
+
+# DB shell
+docker compose exec db psql -U postgres -d renovation_db
+
+# Stop
+docker compose down
+
+# Stop and wipe all data
+docker compose down -v
+```
+
+---
+
+## Development mode (hot-reload)
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+```
+
+| URL | What |
+|-----|------|
+| http://localhost:3000 | React dev server (hot-reload) |
+| http://localhost:8000 | Django runserver (direct) |
+
+---
+
+## Project structure
+
+```
+renovation-platform/
+├── docker-compose.yml         # Production stack
+├── docker-compose.dev.yml     # Dev overrides
+├── .env.example
+├── .gitignore
+├── nginx/
+│   ├── Dockerfile
+│   └── nginx.conf             # Reverse proxy config
+├── backend/
+│   ├── Dockerfile             # Multi-stage Python build
+│   ├── requirements.txt
+│   └── apps/
+│       ├── users/             # JWT auth, roles
+│       ├── projects/          # Projects, milestones, change orders
+│       ├── designs/           # Design packages, materials
+│       ├── contractors/       # Profiles, bids, reviews
+│       ├── payments/          # Stripe escrow
+│       └── ai_design/         # Claude API integration
+├── frontend/
+│   ├── Dockerfile             # Multi-stage Node -> Nginx build
+│   ├── nginx-spa.conf         # SPA fallback
+│   └── src/
+│       ├── App.jsx
+│       ├── services/api.js
+│       ├── store/authStore.js
+│       ├── components/
+│       └── pages/
+└── scripts/
+    ├── start.sh               # One-command bootstrap
+    ├── reset.sh               # Wipe + restart
+    └── init-db.sql            # PostgreSQL init
+```
+
+---
+
+## Key API endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/register/` | Register user |
+| POST | `/api/auth/login/` | Login → JWT |
+| GET/POST | `/api/projects/` | Projects |
+| POST | `/api/ai/generate/` | **AI design from text** |
+| GET | `/api/ai/history/` | Past AI designs |
+| POST | `/api/payments/create-intent/` | Stripe payment |
+| POST | `/api/payments/milestones/<id>/release/` | Release escrow |
+
+---
+
+## User roles
+
+| Role | Can do |
+|------|--------|
+| `client` | Create projects, approve designs, release payments |
+| `designer` | Create design packages, compatibility checks |
+| `contractor` | Submit bids, update milestones |
+| `admin` | Full access + Django admin |
+
+---
+
+## AI Design Studio
+
+Client types a free-text idea → Claude generates:
+- Full design concept + style name
+- Color scheme with hex codes
+- Materials list with cost estimates
+- Shopping list (essential/recommended/optional)
+- Project phases & timeline
+- Contractor brief
+- Image generation prompt for DALL-E / Midjourney
+
+---
+
+## Production checklist
+
+- [ ] `DEBUG=False` in `.env`
+- [ ] Strong `SECRET_KEY` and `DB_PASSWORD`
+- [ ] Real Stripe keys (not test)
+- [ ] HTTPS — add SSL cert and update `nginx.conf`
+- [ ] Remove `ports: 5432:5432` from db service
+- [ ] Configure Stripe webhook to `https://yourdomain.com/api/payments/webhook/`
+- [ ] Switch email backend from console to SMTP
+
+---
+
+## 3D Room Designer
+
+The room designer lets clients build a live 3D layout of their space by selecting furniture items from a catalogue, placing them on the floor plan, and then generating a photorealistic AI render prompt.
+
+### How it works
+
+```
+1. Client opens /room-designer
+2. Sets room dimensions + wall/floor colours in Settings panel
+3. Browses the furniture catalogue (25 items seeded, filterable by category)
+4. Clicks an item → clicks the 3D floor to place it
+5. Rotates or removes items from the "Room" panel
+6. Clicks "Generate AI render prompt"
+7. Claude analyses the full layout and returns:
+   - Photorealistic image generation prompt (copy → DALL-E / Midjourney)
+   - Design compatibility score (0–100)
+   - Room description for the client
+   - Suggestions for missing items
+   - Estimated furniture cost range
+```
+
+### API endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/room3d/furniture/` | List furniture catalogue |
+| GET | `/api/room3d/furniture/categories/` | Category list with counts |
+| GET/POST | `/api/room3d/designs/` | List / create room designs |
+| GET/PATCH | `/api/room3d/designs/<id>/` | Get / update design |
+| POST | `/api/room3d/designs/<id>/items/` | Place furniture item |
+| POST | `/api/room3d/designs/<id>/save-layout/` | Bulk-save room state |
+| POST | `/api/room3d/designs/<id>/generate-prompt/` | **Claude AI prompt** |
+| PATCH | `/api/room3d/items/<id>/` | Update item position/rotation |
+| DELETE | `/api/room3d/items/<id>/remove/` | Remove item from room |
+| POST | `/api/room3d/seed/` | Seed furniture catalogue (admin) |
+
+### Furniture catalogue
+
+25 items across 13 categories are seeded automatically on startup:
+Sofa, Chair, Bed, Table, Storage, Lighting, Rug, Plant, Bathtub, Shower, Sink, Kitchen Unit, Appliance
+
+Each item has: name, category, style, color, material, dimensions (W×D×H cm), Three.js geometry type, color hex, and price estimate.
+
+### Adding furniture via Django admin
+
+Go to `http://localhost/admin/room3d/furnitureitem/` and add items.
+Key fields:
+- `geometry_type`: `box` | `cylinder` | `sphere` | `plane`
+- `color_hex`: hex color for the Three.js mesh (e.g. `#8B7355`)
+- `width_cm`, `depth_cm`, `height_cm`: used for correct 3D scaling
+
+### Three.js rendering
+
+The frontend uses **Three.js r165** (loaded via npm, not CDN):
+- WebGL renderer with shadow maps
+- OrbitControls for rotate / pan / zoom
+- Each furniture item rendered as a Lambert-shaded mesh
+- Room built from PlaneGeometry (floor) + PlaneGeometry walls
+- Raycasting on the floor plane for click-to-place
+- Rotate button applies π/4 radian increments around Y axis
+
+### Image generation (after getting the AI prompt)
+
+The platform generates a detailed prompt — paste it into:
+- **DALL-E 3** via OpenAI Playground or API
+- **Midjourney** — paste in Discord with `/imagine`
+- **Stable Diffusion** — use with an interior design model
+- **Adobe Firefly** or **Ideogram**
