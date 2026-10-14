@@ -31,4 +31,4 @@ CMD ["sh","-c","\
   python manage.py seed_furniture 2>/dev/null || true && \
   gunicorn renovation_platform.wsgi:application \
     --bind 0.0.0.0:8000 --workers 3 --threads 2 \
-    --timeout 120 --access-logfile - --error-logfile -"]
+    --timeout 180 --access-logfile - --error-logfile -"]

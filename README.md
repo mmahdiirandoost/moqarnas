@@ -270,3 +270,27 @@ The platform generates a detailed prompt — paste it into:
 - **Midjourney** — paste in Discord with `/imagine`
 - **Stable Diffusion** — use with an interior design model
 - **Adobe Firefly** or **Ideogram**
+
+---
+
+## Floor Plan Design — 2-step AI flow
+
+**Step 1 — Upload & analyze.** The user uploads a picture of their current plan (PNG/JPG/WebP, ≤10 MB).
+The backend resizes it and sends it to Claude's vision API, which returns rooms, doors, windows,
+dimensions, weak points and fixed elements. The plan is redrawn as a clean SVG so the user can check
+that it was read correctly (or press *Re-analyze*).
+
+**Step 2 — Describe & generate.** The user describes the layout they want (style, must-haves, budget,
+"keep structure" toggle). Claude designs a new layout from the analysis. The result shows
+before/after plans, furniture, a list of changes, circulation notes, structural notes and a rough cost —
+downloadable as SVG or PNG. A server-side validator flags overlapping or out-of-bounds rooms.
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| GET/POST | `/api/ai/floor-plans/` | List / **Step 1**: multipart `image`, `name?` |
+| GET/DELETE | `/api/ai/floor-plans/<id>/` | Open / delete |
+| POST | `/api/ai/floor-plans/<id>/analyze/` | Re-run Step 1 |
+| POST | `/api/ai/floor-plans/<id>/generate/` | **Step 2**: `description`, `style?`, `must_haves?`, `budget_range?`, `keep_structure?` |
+
+Configuration: `ANTHROPIC_API_KEY` (required) and `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`, must support vision).
+The frontend tests live next to the wizard: `cd frontend && CI=true npm test -- --watchAll=false`.

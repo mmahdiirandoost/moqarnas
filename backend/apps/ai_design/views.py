@@ -140,3 +140,132 @@ class CompatibilityCheckView(APIView):
         project.compatibility_report = result
         project.save(update_fields=['compatibility_score', 'compatibility_report'])
         return Response(result)
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Floor plan: 2-step flow  (upload+analyze  ->  describe+generate)
+# ─────────────────────────────────────────────────────────────────────
+from django.core.files.base import ContentFile
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+
+from .models import FloorPlanDesign
+from .serializers import FloorPlanDesignSerializer, FloorPlanListSerializer
+from .floor_plan_service import FloorPlanService, FloorPlanError, prepare_image
+
+
+def _fp_error(err):
+    return Response({'error': err.message}, status=err.status_code)
+
+
+class FloorPlanListCreateView(APIView):
+    """
+    GET  /api/ai/floor-plans/   — the user's floor plans
+    POST /api/ai/floor-plans/   — STEP 1: multipart {image, name?, project?}
+                                  stores the image, has Claude read it, returns the analysis
+    """
+    parser_classes = [MultiPartParser, FormParser]
+
+    def get(self, request):
+        qs = FloorPlanDesign.objects.filter(user=request.user)
+        return Response(FloorPlanListSerializer(qs, many=True, context={'request': request}).data)
+
+    def post(self, request):
+        upload = request.FILES.get('image')
+        if not upload:
+            return Response({'error': 'Please choose a floor plan image to upload.'}, status=400)
+
+        try:
+            image_bytes, media_type, ext = prepare_image(upload)
+            service = FloorPlanService()          # fails fast if the API key is missing
+            analysis, tokens = service.analyze(image_bytes, media_type)
+        except FloorPlanError as e:
+            return _fp_error(e)
+
+        plan = FloorPlanDesign(
+            user=request.user,
+            project_id=request.data.get('project') or None,
+            name=(request.data.get('name') or '').strip()[:200] or 'My floor plan',
+            analysis=analysis,
+            status=FloorPlanDesign.Status.ANALYZED,
+            tokens_used=tokens,
+        )
+        plan.original_image.save(f'plan.{ext}', ContentFile(image_bytes), save=False)
+        plan.save()
+        return Response(
+            FloorPlanDesignSerializer(plan, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class FloorPlanDetailView(generics.RetrieveDestroyAPIView):
+    """GET/DELETE /api/ai/floor-plans/<id>/"""
+    serializer_class = FloorPlanDesignSerializer
+
+    def get_queryset(self):
+        return FloorPlanDesign.objects.filter(user=self.request.user)
+
+    def perform_destroy(self, instance):
+        if instance.original_image:
+            instance.original_image.delete(save=False)
+        instance.delete()
+
+
+class FloorPlanAnalyzeView(APIView):
+    """POST /api/ai/floor-plans/<id>/analyze/ — re-run step 1 on the stored image."""
+
+    def post(self, request, pk):
+        plan = get_object_or_404(FloorPlanDesign, pk=pk, user=request.user)
+        try:
+            with plan.original_image.open('rb') as fh:
+                data = fh.read()
+            media_type = 'image/jpeg' if plan.original_image.name.lower().endswith(('.jpg', '.jpeg')) else 'image/png'
+            analysis, tokens = FloorPlanService().analyze(data, media_type)
+        except FloorPlanError as e:
+            return _fp_error(e)
+
+        plan.analysis = analysis
+        plan.result = {}
+        plan.status = FloorPlanDesign.Status.ANALYZED
+        plan.tokens_used += tokens
+        plan.save()
+        return Response(FloorPlanDesignSerializer(plan, context={'request': request}).data)
+
+
+class FloorPlanGenerateView(APIView):
+    """
+    POST /api/ai/floor-plans/<id>/generate/ — STEP 2
+    Body: {description, style?, must_haves?, budget_range?, keep_structure?}
+    """
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
+
+    def post(self, request, pk):
+        plan = get_object_or_404(FloorPlanDesign, pk=pk, user=request.user)
+
+        description = (request.data.get('description') or '').strip()
+        if len(description) < 10:
+            return Response(
+                {'error': 'Please describe what you want in at least a sentence (10+ characters).'}, status=400)
+
+        keep = request.data.get('keep_structure', True)
+        keep = keep if isinstance(keep, bool) else str(keep).lower() not in ('false', '0', 'no')
+
+        fields = {
+            'description': description[:3000],
+            'style': (request.data.get('style') or '')[:100],
+            'must_haves': (request.data.get('must_haves') or '')[:1500],
+            'budget_range': (request.data.get('budget_range') or '')[:100],
+            'keep_structure': keep,
+        }
+
+        try:
+            result, tokens = FloorPlanService().generate(plan.analysis, **fields)
+        except FloorPlanError as e:
+            return _fp_error(e)
+
+        for k, v in fields.items():
+            setattr(plan, k, v)
+        plan.result = result
+        plan.status = FloorPlanDesign.Status.GENERATED
+        plan.tokens_used += tokens
+        plan.save()
+        return Response(FloorPlanDesignSerializer(plan, context={'request': request}).data)

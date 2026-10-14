@@ -7,6 +7,7 @@ import {
 import toast from 'react-hot-toast';
 import { aiDesignAPI, projectsAPI } from '../services/api';
 import { Button, Input, Textarea, Select, Card, Badge, Spinner, StatusBadge } from '../components/ui';
+import FloorPlanWizard from '../components/floorplan/FloorPlanWizard';
 
 // ── Per-type configuration (no JSX in data) ───────────────────────────
 const TYPES = {
@@ -47,7 +48,7 @@ const TYPES = {
     label: 'Floor Plan Design',
     emoji: '📐',
     gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
-    description: 'Optimise space layout, zoning and traffic flow with AI-powered floor planning.',
+    description: 'Upload your current plan, describe what you want, and Claude redraws a new layout with furniture, changes and costs.',
     rooms: [
       { value: '', label: 'Select layout type...' },
       { value: 'open_plan',      label: 'Open Plan Layout' },
@@ -268,6 +269,9 @@ export default function AIDesignStudio() {
         </div>
 
         {/* ── Two-column layout ── */}
+        {activeTab === 'floor' ? (
+          <FloorPlanWizard />
+        ) : (
         <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: 24, alignItems: 'start' }} className="responsive-grid">
 
           {/* ── Left: form ── */}
@@ -669,6 +673,7 @@ export default function AIDesignStudio() {
           </div>
 
         </div>
+        )}
       </div>
     </div>
   );

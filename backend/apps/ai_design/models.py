@@ -93,3 +93,50 @@ class SavedAIDesign(models.Model):
 
     class Meta:
         db_table = 'saved_ai_designs'
+
+
+def floor_plan_upload_path(instance, filename):
+    import uuid
+    ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else 'png'
+    return f'floor_plans/{instance.user_id}/{uuid.uuid4().hex}.{ext}'
+
+
+class FloorPlanDesign(models.Model):
+    """
+    Two-step floor plan flow.
+      Step 1: user uploads a plan image -> Claude (vision) reads it  -> `analysis`
+      Step 2: user describes what they want -> Claude generates      -> `result`
+    """
+
+    class Status(models.TextChoices):
+        ANALYZED  = 'analyzed',  'Plan analyzed'
+        GENERATED = 'generated', 'New plan generated'
+
+    user    = models.ForeignKey(User, on_delete=models.CASCADE, related_name='floor_plans')
+    project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='floor_plans')
+    name    = models.CharField(max_length=200, blank=True)
+
+    # Step 1
+    original_image = models.ImageField(upload_to=floor_plan_upload_path)
+    analysis       = models.JSONField(default=dict, blank=True)
+
+    # Step 2
+    description    = models.TextField(blank=True)
+    style          = models.CharField(max_length=100, blank=True)
+    must_haves     = models.TextField(blank=True)
+    budget_range   = models.CharField(max_length=100, blank=True)
+    keep_structure = models.BooleanField(default=True)
+    result         = models.JSONField(default=dict, blank=True)
+
+    status      = models.CharField(max_length=20, choices=Status.choices, default=Status.ANALYZED)
+    tokens_used = models.IntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'floor_plan_designs'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name or f'Floor plan #{self.pk}'

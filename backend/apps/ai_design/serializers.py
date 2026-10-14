@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import AIDesignRequest, SavedAIDesign
+from .models import AIDesignRequest, SavedAIDesign, FloorPlanDesign
 
 
 class AIDesignRequestSerializer(serializers.ModelSerializer):
@@ -40,3 +40,35 @@ class SavedAIDesignSerializer(serializers.ModelSerializer):
         model = SavedAIDesign
         fields = ['id','user','ai_request','ai_request_id','project','title','notes','created_at']
         read_only_fields = ['id','user','created_at']
+
+
+class FloorPlanDesignSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = FloorPlanDesign
+        fields = [
+            'id', 'name', 'project', 'image_url', 'status',
+            'analysis', 'description', 'style', 'must_haves',
+            'budget_range', 'keep_structure', 'result',
+            'tokens_used', 'created_at', 'updated_at',
+        ]
+        read_only_fields = fields
+
+    def get_image_url(self, obj):
+        if not obj.original_image:
+            return None
+        request = self.context.get('request')
+        url = obj.original_image.url
+        return request.build_absolute_uri(url) if request else url
+
+
+class FloorPlanListSerializer(FloorPlanDesignSerializer):
+    room_count = serializers.SerializerMethodField()
+
+    class Meta(FloorPlanDesignSerializer.Meta):
+        fields = ['id', 'name', 'image_url', 'status', 'room_count', 'created_at']
+        read_only_fields = fields
+
+    def get_room_count(self, obj):
+        return len((obj.analysis or {}).get('rooms', []))

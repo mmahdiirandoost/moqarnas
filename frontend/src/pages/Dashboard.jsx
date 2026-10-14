@@ -57,7 +57,7 @@ const DESIGN_TYPES = [
     type: 'floor',
     emoji: '📐',
     title: 'Floor Plan Design',
-    description: 'Optimise space planning, zoning and traffic flow with AI-powered layout recommendations.',
+    description: 'Upload your current floor plan, describe your goals, and get a new AI-designed layout in two steps.',
     gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
     badge: 'New',
   },

@@ -120,4 +120,15 @@ export const room3dAPI = {
   seed:          ()              => api.post('/room3d/seed/'),
 };
 
+// ── Floor plan: 2-step flow (upload+analyze -> describe+generate) ─────
+const AI_TIMEOUT = 180000; // Claude can take a while on large plans
+export const floorPlanAPI = {
+  list:     ()         => api.get('/ai/floor-plans/'),
+  get:      (id)       => api.get(`/ai/floor-plans/${id}/`),
+  create:   (formData) => api.post('/ai/floor-plans/', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: AI_TIMEOUT }),
+  analyze:  (id)       => api.post(`/ai/floor-plans/${id}/analyze/`, {}, { timeout: AI_TIMEOUT }),
+  generate: (id, data) => api.post(`/ai/floor-plans/${id}/generate/`, data, { timeout: AI_TIMEOUT }),
+  delete:   (id)       => api.delete(`/ai/floor-plans/${id}/`),
+};
+
 export default api;

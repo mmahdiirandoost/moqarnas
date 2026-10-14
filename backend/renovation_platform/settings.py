@@ -110,6 +110,7 @@ STRIPE_SECRET_KEY      = os.getenv('STRIPE_SECRET_KEY', '')
 STRIPE_PUBLISHABLE_KEY = os.getenv('STRIPE_PUBLISHABLE_KEY', '')
 STRIPE_WEBHOOK_SECRET  = os.getenv('STRIPE_WEBHOOK_SECRET', '')
 ANTHROPIC_API_KEY      = os.getenv('ANTHROPIC_API_KEY', '')
+ANTHROPIC_MODEL        = os.getenv('ANTHROPIC_MODEL', 'claude-sonnet-5-5')
 
 EMAIL_BACKEND    = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'noreply@renovationplatform.com'

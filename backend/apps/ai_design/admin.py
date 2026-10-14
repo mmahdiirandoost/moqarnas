@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import AIDesignRequest, SavedAIDesign
+from .models import AIDesignRequest, SavedAIDesign, FloorPlanDesign
 
 
 @admin.register(AIDesignRequest)
@@ -32,3 +32,11 @@ class AIDesignRequestAdmin(admin.ModelAdmin):
 class SavedAIDesignAdmin(admin.ModelAdmin):
     list_display = ['id', 'user', 'title', 'project', 'created_at']
     search_fields = ['user__email', 'title']
+
+
+@admin.register(FloorPlanDesign)
+class FloorPlanDesignAdmin(admin.ModelAdmin):
+    list_display = ['id', 'name', 'user', 'status', 'tokens_used', 'created_at']
+    list_filter = ['status']
+    search_fields = ['name', 'user__email', 'description']
+    readonly_fields = ['analysis', 'result', 'tokens_used', 'created_at', 'updated_at']
