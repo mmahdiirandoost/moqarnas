@@ -54,7 +54,7 @@
   --font-body:    'Inter', system-ui, sans-serif;
 }
 
-html { font-size: 16px; }
+html { font-size: 16px; scroll-behavior: smooth; }
 body {
   font-family: var(--font-body);
   background: var(--color-bg);

@@ -55,7 +55,7 @@ export default function RegisterPage() {
           <div style={{ position:'absolute', top:-60, right:-60, width:200, height:200, borderRadius:'50%', background:'radial-gradient(circle,rgba(124,58,237,0.3),transparent 70%)' }}/>
           <div style={{ position:'absolute', bottom:-40, left:80, width:140, height:140, borderRadius:'50%', background:'radial-gradient(circle,rgba(217,70,239,0.2),transparent 70%)' }}/>
 
-          <Link to="/login" style={{ display:'inline-flex', alignItems:'center', gap:10, textDecoration:'none', marginBottom:22, position:'relative' }}>
+          <Link to="/" style={{ display:'inline-flex', alignItems:'center', gap:10, textDecoration:'none', marginBottom:22, position:'relative' }}>
             <div style={{ width:38, height:38, borderRadius:10, background:'var(--gradient-primary)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 4px 14px rgba(124,58,237,0.5)' }}>
               <span style={{ color:'#fff', fontWeight:800, fontSize:17 }}>R</span>
             </div>

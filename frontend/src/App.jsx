@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom
 import { Toaster } from 'react-hot-toast';
 import useAuthStore from './store/authStore';
 
+import Home from './pages/Home';
 import Navbar from './components/layout/Navbar';
 import LoginPage from './components/auth/LoginPage';
 import RegisterPage from './components/auth/RegisterPage';
@@ -106,8 +107,8 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
         </Route>
 
-        {/* ── Root redirect ── */}
-        <Route path="/" element={<Navigate to="/api" replace />} />
+        {/* ── Public home page (product introduction + links to login / register) ── */}
+        <Route path="/" element={<Home />} />
 
         {/* ── 404 ── */}
         <Route path="*" element={<NotFound />} />

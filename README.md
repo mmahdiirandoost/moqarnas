@@ -294,3 +294,14 @@ downloadable as SVG or PNG. A server-side validator flags overlapping or out-of-
 
 Configuration: `ANTHROPIC_API_KEY` (required) and `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`, must support vision).
 The frontend tests live next to the wizard: `cd frontend && CI=true npm test -- --watchAll=false`.
+
+---
+
+## Public home page
+
+`/` is a public landing page (product introduction, feature overview, floor-plan before/after example,
+how it works, who it is for) with **Sign in** and **Get started** links. Logged-in users see
+**Open dashboard** instead. Unauthenticated visits to protected pages are redirected to `/login`.
+
+Frontend checks: `cd frontend && CI=true npm test -- --watchAll=false`
+(includes a smoke test that renders every public route and fails if any page throws).

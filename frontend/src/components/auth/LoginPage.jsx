@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
+import { Badge } from '../ui';
 
 export default function LoginPage() {
   const navigate = useNavigate();

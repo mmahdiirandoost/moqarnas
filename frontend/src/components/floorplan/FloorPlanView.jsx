@@ -127,8 +127,10 @@ const FloorPlanView = forwardRef(function FloorPlanView(
       {/* rooms */}
       {rooms.map((r) => {
         const nameLen = Math.max((r.name || '').length, 4);
-        const fs = clamp((r.w * 0.88) / (nameLen * 0.56), 0.15, 0.34);
         const hasFurniture = showFurniture && furnitureByRoom[r.id];
+        // short rooms that contain furniture get a smaller, name-only label so it stays clear of the items
+        const compact = hasFurniture && r.h < 2.6;
+        const fs = clamp((r.w * 0.88) / (nameLen * 0.56), 0.15, compact ? 0.24 : 0.34);
         const cy = hasFurniture ? r.y + WALL + fs * 1.1 : r.y + r.h / 2 - fs * 0.15;
         const area = r.area_m2 != null ? r.area_m2 : Math.round(r.w * r.h * 10) / 10;
         return (
@@ -142,7 +144,7 @@ const FloorPlanView = forwardRef(function FloorPlanView(
                 <text x={r.x + r.w / 2} y={cy} textAnchor="middle" fontSize={fs} fontWeight="600" fill="#1e1433">
                   {r.name}
                 </text>
-                {(r.h >= 1.3 || hasFurniture) && (
+                {!compact && (r.h >= 1.3 || hasFurniture) && (
                   <text x={r.x + r.w / 2} y={cy + fs * 1.05} textAnchor="middle" fontSize={fs * 0.78} fill="#6b5b95">
                     {area} m²
                   </text>
