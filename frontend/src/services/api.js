@@ -1,6 +1,14 @@
 import axios from 'axios';
 
-const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
+// API base URL:
+//  • REACT_APP_API_URL if it was set at build time
+//  • opened directly on the dev/serve port (:3000)  -> backend on :8000
+//  • otherwise (served through nginx on :80/:443 or a real domain) -> same-origin '/api'
+const BASE_URL =
+  process.env.REACT_APP_API_URL ||
+  (window.location.port === '3000'
+    ? `${window.location.protocol}//${window.location.hostname}:8000/api`
+    : '/api');
 
 const api = axios.create({
   baseURL: BASE_URL,

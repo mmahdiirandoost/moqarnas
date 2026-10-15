@@ -4,8 +4,7 @@ COPY package*.json ./
 RUN npm install --legacy-peer-deps
 COPY public/ ./public/
 COPY src/ ./src/
-ENV REACT_APP_API_URL=http://localhost:8000/api \
-    GENERATE_SOURCEMAP=false
+ENV GENERATE_SOURCEMAP=false
 RUN npm run build
 RUN npm install -g serve
 EXPOSE 3000

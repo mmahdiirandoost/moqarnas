@@ -73,7 +73,7 @@ TIME_ZONE     = 'UTC'
 USE_I18N      = True
 USE_TZ        = True
 
-STATIC_URL  = '/static/'
+STATIC_URL  = '/django-static/'   # NOT '/static/': that path belongs to the React build behind nginx
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
@@ -105,6 +105,8 @@ SIMPLE_JWT = {
 CORS_ALLOW_ALL_ORIGINS  = DEBUG
 CORS_ALLOWED_ORIGINS    = os.getenv('CORS_ALLOWED_ORIGINS','http://localhost,http://localhost:3000').split(',')
 CORS_ALLOW_CREDENTIALS  = True
+# Django admin login through nginx (POST from http://localhost) needs the origin trusted
+CSRF_TRUSTED_ORIGINS    = [o for o in CORS_ALLOWED_ORIGINS if o.startswith('http')]
 
 STRIPE_SECRET_KEY      = os.getenv('STRIPE_SECRET_KEY', '')
 STRIPE_PUBLISHABLE_KEY = os.getenv('STRIPE_PUBLISHABLE_KEY', '')

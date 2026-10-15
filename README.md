@@ -305,3 +305,37 @@ how it works, who it is for) with **Sign in** and **Get started** links. Logged-
 
 Frontend checks: `cd frontend && CI=true npm test -- --watchAll=false`
 (includes a smoke test that renders every public route and fails if any page throws).
+
+---
+
+## URLs, ports and the nginx rules
+
+| URL | What |
+|-----|------|
+| `http://localhost` | **Use this one.** nginx → React app + API + admin on a single origin |
+| `http://localhost:3000` | React app served directly (no nginx); it calls the API on `:8000` |
+| `http://localhost:8000` | Django directly |
+| `http://localhost/healthz` | nginx health check |
+
+nginx routing (`nginx/nginx.conf`):
+
+| Path | Goes to |
+|------|---------|
+| `/api/…`, `/admin/…` | Django |
+| `/django-static/…` | Django static files (admin CSS/JS) |
+| `/media/…` | uploaded files |
+| everything else, **including `/static/js` and `/static/css`** | React app |
+
+**Why Django uses `STATIC_URL = '/django-static/'`:** Create React App puts its JS and CSS under `/static/`.
+If nginx sends `/static/` to Django, the bundles 404 and the page is blank (white) on port 80 while port 3000 still works.
+
+The frontend picks its API address by itself: same-origin `/api` through nginx or a real domain, `http://<host>:8000/api`
+when opened on port 3000. Set `REACT_APP_API_URL` only to override that (it is baked in at build time).
+
+After pulling this update, rebuild so the new static path and API logic are used:
+
+```bash
+docker compose down
+docker compose build --no-cache
+docker compose up -d
+```
