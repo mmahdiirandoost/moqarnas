@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { aiDesignAPI, projectsAPI } from '../services/api';
 import { Button, Input, Textarea, Select, Card, Badge, Spinner, StatusBadge } from '../components/ui';
 import FloorPlanWizard from '../components/floorplan/FloorPlanWizard';
+import AI3DPanel from '../components/studio3d/AI3DPanel';
 
 // ── Per-type configuration (no JSX in data) ───────────────────────────
 const TYPES = {
@@ -267,6 +268,8 @@ export default function AIDesignStudio() {
             {cfg.description}
           </span>
         </div>
+
+        {(activeTab === 'interior' || activeTab === 'exterior') && <AI3DPanel kind={activeTab} form={form} concept={result} />}
 
         {/* ── Two-column layout ── */}
         {activeTab === 'floor' ? (

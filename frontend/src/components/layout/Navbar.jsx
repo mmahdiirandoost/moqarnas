@@ -7,7 +7,7 @@ const NAV = [
   { to:'/dashboard',     label:'Dashboard',       icon:Home,      roles:['client','contractor','designer','admin'] },
   { to:'/projects',      label:'Projects',         icon:FolderOpen,roles:['client','contractor','admin'] },
   { to:'/ai-design',     label:'AI Design',        icon:Sparkles,  roles:['client','designer','admin'] },
-  { to:'/room-designer', label:'3D Designer',      icon:Box,       roles:['client','designer','admin'] },
+  { to:'/room-designer', match:['/room-designer','/exterior-designer'], label:'3D Designer', icon:Box, roles:['client','designer','admin'] },
   { to:'/contractors',   label:'Contractors',      icon:Users,     roles:['client','admin'] },
   { to:'/payments',      label:'Payments',         icon:CreditCard,roles:['client','contractor','admin'] },
 ];
@@ -36,8 +36,8 @@ export default function Navbar() {
 
         {/* Desktop links */}
         <div style={{ display:'flex', alignItems:'center', gap:2, flex:1 }} className="hide-mobile">
-          {links.map(({ to, label, icon:Icon }) => {
-            const active = location.pathname.startsWith(to);
+          {links.map(({ to, match, label, icon:Icon }) => {
+            const active = (match || [to]).some((p) => location.pathname.startsWith(p));
             return (
               <Link key={to} to={to} style={{
                 display:'flex', alignItems:'center', gap:5, padding:'7px 11px',

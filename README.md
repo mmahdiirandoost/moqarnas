@@ -339,3 +339,63 @@ docker compose down
 docker compose build --no-cache
 docker compose up -d
 ```
+
+## 3D Exterior Designer (React Three Fiber + Drei)
+
+Open **Dashboard → 3D Design Studio → Exterior**, or go to `/exterior-designer`.
+
+- Parametric house: width, depth, floors, roof (gable / hip / shed / flat), garage, porch, chimney, windows, fence, and six style presets.
+- **Click any part of the 3D house** (or pick it from the Surfaces list) and assign a material from the catalogue: 14 surfaces (walls, roof, foundation, trim, door, glass, garage door, porch, columns, chimney, driveway, path, ground, fence) and about 45 materials. Colours can be tinted.
+- Procedural seamless textures sized in real-world metres, sun / time-of-day slider, camera views (corner, front, back, top), PNG export.
+- **Estimate** tab: surface areas × price per m².
+- Save / load / delete designs (thumbnail stored with each).
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET/POST | `/api/room3d/exterior/` | List / create exterior designs |
+| GET/PUT/DELETE | `/api/room3d/exterior/<id>/` | Read / update / delete |
+
+Apply the new migration with `python manage.py migrate` (the Docker backend does this on start). Dependencies: `three`, `@react-three/fiber`, `@react-three/drei` (exact versions pinned in `frontend/package.json`).
+
+## 3D Interior Designer, floor plan, selections & proposals (Houzz Pro–style)
+
+Open **3D Designer** (`/room-designer`). Each interior or exterior design has five workspaces along the top:
+
+- **3D design**: rooms (living, bedroom, kitchen, bathroom, dining, office, kids, hallway, utility) with sizes, doors and windows, priced finishes for every surface, and priced furniture you can drag, rotate and re-colour. You can add an optional photo of the real room (reference overlay, colour sampling, or AI reading). Switch between **This room** and **Whole home**.
+- **Floor plan** (interior): drag rooms and they snap wall to wall; resize them from the corner; **Connect rooms** puts a door in the wall two rooms share, which also appears in 3D and is counted in the estimate. Shared walls get no windows.
+- **Selections**: every finish, furniture item, custom item and labour line with quantity, unit price (editable, so you can enter your supplier's price), status (proposed / approved / declined / ordered / installed), note and an include toggle. The estimated design price updates as you go.
+- **Mood board**: palette, inspiration images, materials and furniture in use, room photos and notes.
+- **Estimate & proposal**: markup, contingency, tax, discount, labour lines, client details and terms, with a live proposal, Print / PDF and CSV. **Create client link** gives the client a public page (`/proposal/<token>`, no login) where they approve or decline by typing their name. The designer sees the answer, and is warned if the total changed after the client signed.
+
+AI:
+- **AI Design Studio → Design it in 3D with AI** (interior or exterior): Claude designs the rooms or the house using only catalogue items, so everything is priced. The result opens as an editable 3D design with its floor plan already connected.
+- **Floor Plan Design → Open in 3D designer**: an analysed or newly generated plan becomes a connected 3D home.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET/POST, GET/PUT/PATCH/DELETE | `/api/room3d/interior/`, `/api/room3d/interior/<id>/` | Interior designs (rooms, connections, prices, board) |
+| POST / DELETE | `/api/room3d/interior/<id>/share/`, `/api/room3d/exterior/<id>/share/` | Create / rotate / revoke the client link (`reset_approval` asks again) |
+| GET, POST | `/api/room3d/proposal/<token>/`, `.../respond/` | Public proposal and the client's answer (no login, rate-limited) |
+| POST | `/api/room3d/interior/analyze-photo/` | Optional AI reading of a room photo |
+| POST | `/api/room3d/ai-design/` | AI → 3D design from a brief and the catalogue |
+
+Also in the interior designer (from the benchmark in [docs/interior-design-benchmark.md](docs/interior-design-benchmark.md)):
+- **Undo / redo**: Ctrl/⌘ Z and Ctrl/⌘ Shift Z, or the arrows in the top bar.
+- **Design review** (Review tab): automatic checks for blocked doors and windows, overlapping pieces, walking space in front of beds, wardrobes, kitchen units and sanitaryware, the kitchen work triangle, unreachable rooms and missing essentials. Click an issue to select the piece.
+- **Furniture on the floor plan**: drawn to scale and draggable, with dimension lines for the selected room.
+- **Client budget** in Selections, with an over/under bar.
+- **Walk-in** view: walk with W A S D or the arrow keys.
+- **Add view**: saves the current 3D view to the mood board and the proposal.
+- **Save as option**: saves a copy so the client can compare A and B.
+
+Exterior designer additions (from [docs/exterior-design-benchmark.md](docs/exterior-design-benchmark.md)):
+- **Takeoff** tab: each surface priced on its order quantity, meaning the area plus a waste factor for that material, plus roofing and siding in squares. It also lists gutters, downspouts, ridge/hip cap, drip edge, underlayment and house wrap, measured from the 3D roof.
+- **Options** tab: **Good / Better / Best** packages (cheapest or premium material in each family, only roofing that suits the pitch). Apply one with a click. The proposal shows all three to the client.
+- **Review** tab: roofing versus roof pitch, membranes and green roofs on steep roofs, walls with no overhang, low trim contrast, too many materials.
+- **Keep existing** per surface: it stays as it is and drops out of the estimate.
+- **House photo** (optional, House tab): overlay it on the 3D view, or let AI read the floors, roof, garage, porch, windows and materials (`POST /api/room3d/exterior/analyze-photo/`).
+- **Front faces** N/E/S/W: the sun and shadows follow the real orientation.
+
+Run `python manage.py migrate` for migration `0005` (exterior photo).
+
+AI features need `ANTHROPIC_API_KEY`; without it everything else still works. Run `python manage.py migrate` for migrations `0003` and `0004`.

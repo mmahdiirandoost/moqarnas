@@ -160,3 +160,79 @@ class RoomDesignItem(models.Model):
     class Meta:
         db_table = 'room_design_items'
         ordering = ['added_at']
+
+
+class ExteriorDesign3D(models.Model):
+    """A saved 3D exterior: house parameters + the material assigned to every surface."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='exterior_designs_3d')
+    project = models.ForeignKey(
+        Project, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='exterior_designs_3d',
+    )
+    name = models.CharField(max_length=200, default='My exterior')
+
+    # {width, depth, floors, roofType, ...}  — validated by ExteriorParamsSerializer
+    params = models.JSONField(default=dict)
+    # {surfaceId: {material: 'brick_red', tint: '#aabbcc' | ''}}
+    materials = models.JSONField(default=dict)
+    # optional photo of the real house (downscaled JPEG data URL) — reference overlay and AI reading
+    photo = models.TextField(blank=True)
+    # small preview image (data URL) captured from the 3D canvas
+    thumbnail = models.TextField(blank=True)
+
+    # Houzz-style project board: selections, custom items, mood board, estimate settings (board_schema.py)
+    board = models.JSONField(default=dict, blank=True)
+    # what the design was created from, e.g. an AI concept {source, style, summary, palette}
+    brief = models.JSONField(default=dict, blank=True)
+    # public client proposal: a secret link token, and the client's answer {status, name, comment, at, total}
+    share_token = models.CharField(max_length=48, unique=True, null=True, blank=True)
+    approval = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'exterior_designs_3d'
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f'{self.name} (exterior #{self.pk})'
+
+
+class InteriorDesign3D(models.Model):
+    """A saved 3D interior: one or more rooms, each with materials, furniture and an optional photo."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='interior_designs_3d')
+    project = models.ForeignKey(
+        Project, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='interior_designs_3d',
+    )
+    name = models.CharField(max_length=200, default='My interior')
+
+    # [{id, name, type, params, materials, furniture, photo, plan}] — validated by InteriorRoomSerializer
+    rooms = models.JSONField(default=list)
+    # {materialOrFurnitureId: unit price} — the user's own prices, override the catalogue list
+    price_overrides = models.JSONField(default=dict, blank=True)
+    # [{id, a, b, offset}] — a door between rooms a and b on the wall they share on the plan
+    connections = models.JSONField(default=list, blank=True)
+    # small preview image (data URL) captured from the 3D canvas
+    thumbnail = models.TextField(blank=True)
+
+    # Houzz-style project board: selections, custom items, mood board, estimate settings (board_schema.py)
+    board = models.JSONField(default=dict, blank=True)
+    # what the design was created from, e.g. an AI concept {source, style, summary, palette}
+    brief = models.JSONField(default=dict, blank=True)
+    # public client proposal: a secret link token, and the client's answer {status, name, comment, at, total}
+    share_token = models.CharField(max_length=48, unique=True, null=True, blank=True)
+    approval = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'interior_designs_3d'
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f'{self.name} (interior #{self.pk})'

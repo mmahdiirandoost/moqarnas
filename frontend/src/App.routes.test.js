@@ -15,7 +15,22 @@ jest.mock('./services/api', () => {
     default: {},
     authAPI: stub(), projectsAPI: stub(), designsAPI: stub(), contractorsAPI: stub(),
     paymentsAPI: stub(), aiDesignAPI: stub(), room3dAPI: stub(), floorPlanAPI: stub(),
+    exterior3dAPI: stub(), interior3dAPI: stub(),
   };
+});
+
+// the heavy 3D pages are lazy-loaded; their own behaviour is covered in pages/*Designer3D.test.js
+jest.mock('./pages/ExteriorDesigner3D', () => {
+  const React = require('react');
+  return { __esModule: true, default: () => React.createElement('div', null, 'EXTERIOR-DESIGNER-PAGE') };
+});
+jest.mock('./pages/ProposalPage', () => {
+  const React = require('react');
+  return { __esModule: true, default: () => React.createElement('div', null, 'PROPOSAL-PAGE') };
+});
+jest.mock('./pages/InteriorDesigner3D', () => {
+  const React = require('react');
+  return { __esModule: true, default: () => React.createElement('div', null, 'INTERIOR-DESIGNER-PAGE') };
 });
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -111,4 +126,38 @@ test('protected pages send anonymous visitors to /login', async () => {
 test('unknown URLs show the 404 page', async () => {
   await visit('/does-not-exist');
   expect(text()).toContain('Page not found');
+});
+
+test('/exterior-designer opens the lazy-loaded 3D exterior designer for signed-in users', async () => {
+  await visit('/exterior-designer', true);
+  await settle();
+  expect(window.location.pathname).toBe('/exterior-designer');
+  expect(text()).toContain('EXTERIOR-DESIGNER-PAGE');
+});
+
+test('/exterior-designer/:id works too, and anonymous visitors are sent to /login', async () => {
+  await visit('/exterior-designer/7', true);
+  await settle();
+  expect(text()).toContain('EXTERIOR-DESIGNER-PAGE');
+  act(() => root.unmount()); container.remove();
+  await visit('/exterior-designer');
+  expect(window.location.pathname).toBe('/login');
+});
+
+test('/room-designer opens the lazy-loaded 3D interior designer (also with a saved id)', async () => {
+  await visit('/room-designer', true);
+  await settle();
+  expect(window.location.pathname).toBe('/room-designer');
+  expect(text()).toContain('INTERIOR-DESIGNER-PAGE');
+  act(() => root.unmount()); container.remove();
+  await visit('/room-designer/12', true);
+  await settle();
+  expect(text()).toContain('INTERIOR-DESIGNER-PAGE');
+});
+
+test('/proposal/:token is public: clients open it without logging in', async () => {
+  await visit('/proposal/abc123');
+  await settle();
+  expect(window.location.pathname).toBe('/proposal/abc123');
+  expect(text()).toContain('PROPOSAL-PAGE');
 });

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { floorPlanAPI } from '../../services/api';
 import { Button, Input, Textarea, Select, Card, Badge, Spinner } from '../ui';
 import FloorPlanView, { downloadSvg, downloadPng } from './FloorPlanView';
+import OpenIn3DButton from './OpenIn3DButton';
 
 const GRADIENT = 'linear-gradient(135deg,#6366f1,#8b5cf6)';
 const MAX_MB = 10;
@@ -432,9 +433,12 @@ function AnalysisView({ plan, onReanalyze, analyzing }) {
           </div>
           <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>{a.summary}</div>
         </div>
-        <Button variant="secondary" size="sm" loading={analyzing} onClick={onReanalyze}>
-          <RefreshCw size={13} /> Re-analyze
-        </Button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <OpenIn3DButton plan={asPlan(a)} name={plan.name || 'My home'} summary={a.summary || ''} />
+          <Button variant="secondary" size="sm" loading={analyzing} onClick={onReanalyze}>
+            <RefreshCw size={13} /> Re-analyze
+          </Button>
+        </div>
       </div>
 
       <div style={{ padding: '14px 20px', display: 'flex', gap: 8 }}>
@@ -534,6 +538,7 @@ function ResultView({ plan }) {
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26 }}>{result.title}</h2>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
+          <OpenIn3DButton plan={newPlan} name={result.title} summary={result.summary || ''} />
           <Button variant="secondary" size="sm" onClick={() => downloadSvg(newRef.current, slug + '.svg')}>
             <Download size={13} /> SVG
           </Button>

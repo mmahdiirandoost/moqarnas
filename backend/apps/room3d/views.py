@@ -271,3 +271,239 @@ class SeedFurnitureView(APIView):
             if was_created:
                 created += 1
         return Response({'created': created, 'total': FurnitureItem.objects.count()})
+
+
+# ── 3D exterior designer ──────────────────────────────────────────────
+from .models import ExteriorDesign3D
+from .serializers import ExteriorDesignSerializer, ExteriorDesignListSerializer
+
+
+class ExteriorDesignListCreateView(generics.ListCreateAPIView):
+    """
+    GET  /api/room3d/exterior/   — the user's saved exteriors (light: id, name, thumbnail)
+    POST /api/room3d/exterior/   — save a new exterior {name, params, materials, thumbnail?}
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return ExteriorDesign3D.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        return ExteriorDesignListSerializer if self.request.method == 'GET' else ExteriorDesignSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class ExteriorDesignDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """GET / PUT / PATCH / DELETE /api/room3d/exterior/<id>/"""
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = ExteriorDesignSerializer
+
+    def get_queryset(self):
+        return ExteriorDesign3D.objects.filter(user=self.request.user)
+
+
+# ── 3D interior designer ──────────────────────────────────────────────
+from .models import InteriorDesign3D
+from .serializers import InteriorDesignSerializer, InteriorDesignListSerializer, InteriorPhotoSerializer
+from .photo_service import RoomPhotoService, PhotoError
+
+
+class InteriorDesignListCreateView(generics.ListCreateAPIView):
+    """
+    GET  /api/room3d/interior/   — the user's saved interiors (light: id, name, thumbnail, room_count)
+    POST /api/room3d/interior/   — save a new interior {name, rooms, price_overrides?, thumbnail?}
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return InteriorDesign3D.objects.filter(user=self.request.user)
+
+    def get_serializer_class(self):
+        return InteriorDesignListSerializer if self.request.method == 'GET' else InteriorDesignSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class InteriorDesignDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """GET / PUT / PATCH / DELETE /api/room3d/interior/<id>/"""
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = InteriorDesignSerializer
+
+    def get_queryset(self):
+        return InteriorDesign3D.objects.filter(user=self.request.user)
+
+
+class InteriorPhotoAnalyzeView(APIView):
+    """
+    POST /api/room3d/interior/analyze-photo/  {image: dataURL, room_type?}
+    Optional: reads a photo of the real room and suggests type, size, colours and furniture.
+    Nothing is stored — the photo itself is saved with the design only when the user saves.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        ser = InteriorPhotoSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            analysis, tokens = RoomPhotoService().analyze(
+                ser.validated_data['image'], ser.validated_data.get('room_type'))
+        except PhotoError as e:
+            return Response({'error': e.message}, status=e.status_code)
+        return Response({**analysis, 'tokens_used': tokens})
+
+
+# ── client proposals (shared link) and AI → 3D design ─────────────────
+import secrets
+from django.utils import timezone
+from rest_framework.throttling import AnonRateThrottle
+from .ai_design_service import AIDesignService, AIDesignRequestSerializer
+from .claude import AIError
+
+
+class _ShareView(APIView):
+    """
+    POST   /api/room3d/<kind>/<id>/share/   — create (or rotate with {"rotate": true}) the client proposal link;
+                                             {"reset_approval": true} clears the client's previous answer
+    DELETE /api/room3d/<kind>/<id>/share/   — revoke the link
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    model = None
+
+    def get_object(self, request, pk):
+        return get_object_or_404(self.model, pk=pk, user=request.user)
+
+    def post(self, request, pk):
+        design = self.get_object(request, pk)
+        fields = []
+        if not design.share_token or request.data.get('rotate'):
+            design.share_token = secrets.token_urlsafe(24)
+            fields.append('share_token')
+        if request.data.get('reset_approval'):
+            design.approval = {}
+            fields.append('approval')
+        if fields:
+            design.save(update_fields=fields)
+        return Response({'share_token': design.share_token, 'approval': design.approval})
+
+    def delete(self, request, pk):
+        design = self.get_object(request, pk)
+        design.share_token = None
+        design.save(update_fields=['share_token'])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class InteriorShareView(_ShareView):
+    model = InteriorDesign3D
+
+
+class ExteriorShareView(_ShareView):
+    model = ExteriorDesign3D
+
+
+def _find_shared(token):
+    for kind, model in (('interior', InteriorDesign3D), ('exterior', ExteriorDesign3D)):
+        design = model.objects.filter(share_token=token).select_related('user').first()
+        if design:
+            return kind, design
+    return None, None
+
+
+class ProposalRateThrottle(AnonRateThrottle):
+    rate = '60/hour'
+
+
+class PublicProposalView(APIView):
+    """
+    GET /api/room3d/proposal/<token>/  — what the client sees: the design (to price it), the board and the designer.
+    No login: whoever has the secret link can view it.
+    """
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request, token):
+        kind, d = _find_shared(token)
+        if not d:
+            return Response({'error': 'This proposal link is not valid any more.'}, status=404)
+        designer = d.user
+        data = {
+            'kind': kind, 'name': d.name, 'thumbnail': d.thumbnail, 'updated_at': d.updated_at,
+            'board': d.board, 'brief': d.brief, 'approval': d.approval,
+            'designer': {'name': getattr(designer, 'full_name', '') or designer.get_username(), 'email': designer.email},
+        }
+        if kind == 'interior':
+            data.update(rooms=d.rooms, connections=d.connections, price_overrides=d.price_overrides)
+        else:
+            data.update(params=d.params, materials=d.materials)
+        return Response(data)
+
+
+class PublicProposalRespondView(APIView):
+    """POST /api/room3d/proposal/<token>/respond/  {decision: approve|decline, name, comment, total}"""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [ProposalRateThrottle]
+
+    def post(self, request, token):
+        kind, d = _find_shared(token)
+        if not d:
+            return Response({'error': 'This proposal link is not valid any more.'}, status=404)
+        decision = request.data.get('decision')
+        name = str(request.data.get('name') or '').strip()[:120]
+        comment = str(request.data.get('comment') or '').strip()[:2000]
+        if decision not in ('approve', 'decline'):
+            return Response({'error': 'Choose approve or decline.'}, status=400)
+        if not name:
+            return Response({'error': 'Please type your full name to sign.'}, status=400)
+        try:
+            total = round(float(request.data.get('total') or 0), 2)
+        except (TypeError, ValueError):
+            total = 0
+        d.approval = {
+            'status': 'approved' if decision == 'approve' else 'declined',
+            'name': name, 'comment': comment, 'total': total,
+            'at': timezone.now().isoformat(), 'design_updated_at': d.updated_at.isoformat(),
+        }
+        # a queryset update leaves updated_at alone, so "changed since the client signed" stays detectable
+        type(d).objects.filter(pk=d.pk).update(approval=d.approval)
+        return Response({'approval': d.approval})
+
+
+class AIDesign3DView(APIView):
+    """
+    POST /api/room3d/ai-design/  {kind, idea, style?, colors?, budget?, rooms?, materials, furniture?}
+    Returns a design built only from the catalogue that was sent. Nothing is saved here.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        ser = AIDesignRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            result, tokens = AIDesignService().design(ser.validated_data)
+        except AIError as e:
+            return Response({'error': e.message}, status=e.status_code)
+        return Response({**result, 'tokens_used': tokens})
+
+
+from .photo_service import HousePhotoService
+from .serializers import ExteriorPhotoSerializer
+
+
+class ExteriorPhotoAnalyzeView(APIView):
+    """
+    POST /api/room3d/exterior/analyze-photo/  {image: dataURL}
+    Optional: reads a photo of the house — floors, roof, garage, porch, windows, wall / roof materials and colours.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        ser = ExteriorPhotoSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            analysis, tokens = HousePhotoService().analyze(ser.validated_data['image'])
+        except PhotoError as e:
+            return Response({'error': e.message}, status=e.status_code)
+        return Response({**analysis, 'tokens_used': tokens})

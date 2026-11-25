@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import FurnitureItem, RoomDesign3D, RoomDesignItem
+from .models import FurnitureItem, RoomDesign3D, RoomDesignItem, ExteriorDesign3D, InteriorDesign3D
 
 
 @admin.register(FurnitureItem)
@@ -23,3 +23,19 @@ class RoomDesign3DAdmin(admin.ModelAdmin):
     search_fields = ['name', 'user__email']
     readonly_fields = ['ai_image_prompt', 'ai_description', 'tokens_used', 'created_at', 'updated_at']
     inlines = [RoomDesignItemInline]
+
+
+@admin.register(ExteriorDesign3D)
+class ExteriorDesign3DAdmin(admin.ModelAdmin):
+    list_display = ['id', 'name', 'user', 'updated_at']
+    search_fields = ['name', 'user__email']
+    readonly_fields = ['params', 'materials', 'created_at', 'updated_at']
+    exclude = ['thumbnail']
+
+
+@admin.register(InteriorDesign3D)
+class InteriorDesign3DAdmin(admin.ModelAdmin):
+    list_display = ['id', 'name', 'user', 'updated_at']
+    search_fields = ['name', 'user__email']
+    readonly_fields = ['rooms', 'price_overrides', 'created_at', 'updated_at']
+    exclude = ['thumbnail']

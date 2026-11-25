@@ -139,4 +139,39 @@ export const floorPlanAPI = {
   delete:   (id)       => api.delete(`/ai/floor-plans/${id}/`),
 };
 
+// ── 3D exterior designer (saved designs) ─────────────────────────────
+export const exterior3dAPI = {
+  list:   ()         => api.get('/room3d/exterior/'),
+  get:    (id)       => api.get(`/room3d/exterior/${id}/`),
+  create: (data)     => api.post('/room3d/exterior/', data),
+  update: (id, data) => api.put(`/room3d/exterior/${id}/`, data),
+  delete: (id)       => api.delete(`/room3d/exterior/${id}/`),
+  analyzePhoto: (data) => api.post('/room3d/exterior/analyze-photo/', data, { timeout: AI_TIMEOUT }),
+  share:   (id, body = {}) => api.post(`/room3d/exterior/${id}/share/`, body),
+  unshare: (id)            => api.delete(`/room3d/exterior/${id}/share/`),
+};
+
+// ── 3D interior designer (saved homes: rooms, finishes, furniture, prices) ──
+export const interior3dAPI = {
+  list:         ()         => api.get('/room3d/interior/'),
+  get:          (id)       => api.get(`/room3d/interior/${id}/`),
+  create:       (data)     => api.post('/room3d/interior/', data),
+  update:       (id, data) => api.put(`/room3d/interior/${id}/`, data),
+  delete:       (id)       => api.delete(`/room3d/interior/${id}/`),
+  analyzePhoto: (data)     => api.post('/room3d/interior/analyze-photo/', data, { timeout: AI_TIMEOUT }),
+  share:        (id, body = {}) => api.post(`/room3d/interior/${id}/share/`, body),
+  unshare:      (id)       => api.delete(`/room3d/interior/${id}/share/`),
+};
+
+// ── client proposals: public secret link, no login ──────────────────
+export const proposalAPI = {
+  get:     (token)       => api.get(`/room3d/proposal/${token}/`),
+  respond: (token, data) => api.post(`/room3d/proposal/${token}/respond/`, data),
+};
+
+// ── AI → 3D design (interior rooms or exterior house from a brief) ──
+export const ai3dAPI = {
+  design: (data) => api.post('/room3d/ai-design/', data, { timeout: AI_TIMEOUT }),
+};
+
 export default api;

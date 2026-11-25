@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import useAuthStore from './store/authStore';
@@ -12,7 +12,10 @@ import Projects from './pages/Projects';
 import NewProject from './pages/NewProject';
 import ProjectDetail from './pages/ProjectDetail';
 import AIDesignStudio from './pages/AIDesignStudio';
-import RoomDesigner3D from './pages/RoomDesigner3D';
+// loaded on demand: pulls in react-three-fiber + drei, which the rest of the site does not need
+const InteriorDesigner3D = React.lazy(() => import('./pages/InteriorDesigner3D'));
+const ExteriorDesigner3D = React.lazy(() => import('./pages/ExteriorDesigner3D'));
+const ProposalPage = React.lazy(() => import('./pages/ProposalPage'));
 import Contractors from './pages/Contractors';
 import Payments from './pages/Payments';
 import Profile from './pages/Profile';
@@ -89,10 +92,15 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
 
+        {/* ── Client proposal: public, opened from the designer's secret link ── */}
+        <Route path="/proposal/:token" element={<Suspense fallback={<PageLoader />}><ProposalPage /></Suspense>} />
+
         {/* ── Full-screen protected (no page padding) ── */}
         <Route element={<ProtectedFullScreen />}>
-          <Route path="/room-designer" element={<RoomDesigner3D />} />
-          <Route path="/room-designer/:id" element={<RoomDesigner3D />} />
+          <Route path="/room-designer" element={<Suspense fallback={<PageLoader />}><InteriorDesigner3D /></Suspense>} />
+          <Route path="/room-designer/:id" element={<Suspense fallback={<PageLoader />}><InteriorDesigner3D /></Suspense>} />
+          <Route path="/exterior-designer" element={<Suspense fallback={<PageLoader />}><ExteriorDesigner3D /></Suspense>} />
+          <Route path="/exterior-designer/:id" element={<Suspense fallback={<PageLoader />}><ExteriorDesigner3D /></Suspense>} />
         </Route>
 
         {/* ── Standard protected routes ── */}

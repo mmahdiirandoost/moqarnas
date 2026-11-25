@@ -2,10 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FolderOpen, Sparkles, CreditCard, TrendingUp,
-  Plus, ArrowRight, Home, Trees, Layout, Box,
+  Plus, ArrowRight, Home, Trees, Layout,
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
-import { projectsAPI, paymentsAPI, aiDesignAPI } from '../services/api';
+import { projectsAPI, paymentsAPI, aiDesignAPI, exterior3dAPI, interior3dAPI } from '../services/api';
+import ThreeDStudioSection from '../components/exterior3d/ThreeDStudioSection';
 import { Card, Badge, StatusBadge, Spinner, Button } from '../components/ui';
 
 // ── Stat card ─────────────────────────────────────────────────────────
@@ -69,6 +70,8 @@ export default function Dashboard() {
   const [projects,  setProjects]      = useState([]);
   const [payments,  setPayments]      = useState([]);
   const [aiHistory, setAiHistory]     = useState([]);
+  const [exteriors, setExteriors]      = useState([]);
+  const [interiors, setInteriors]      = useState([]);
   const [loading,   setLoading]       = useState(true);
 
   useEffect(() => {
@@ -76,10 +79,14 @@ export default function Dashboard() {
       projectsAPI.list().catch(() => ({ data: { results: [] } })),
       paymentsAPI.list().catch(()  => ({ data: { results: [] } })),
       aiDesignAPI.history().catch(() => ({ data: { results: [] } })),
-    ]).then(([p, pay, ai]) => {
+      exterior3dAPI.list().catch(() => ({ data: { results: [] } })),
+      interior3dAPI.list().catch(() => ({ data: { results: [] } })),
+    ]).then(([p, pay, ai, ext, int]) => {
       setProjects(p.data.results   || p.data   || []);
       setPayments(pay.data.results || pay.data  || []);
       setAiHistory(ai.data.results || ai.data   || []);
+      setExteriors(ext.data.results || ext.data || []);
+      setInteriors(int.data.results || int.data || []);
       setLoading(false);
     });
   }, []);
@@ -182,41 +189,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* ── 3D Room Designer banner ── */}
-        <div style={{ marginBottom: 40 }}>
-          <Link to="/room-designer" style={{ textDecoration: 'none' }}>
-            <div style={{
-              borderRadius: 20, overflow: 'hidden', position: 'relative',
-              background: 'var(--gradient-dark)', padding: '32px 36px',
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24,
-              boxShadow: '0 8px 32px rgba(30,20,51,0.25)',
-            }}>
-              <div style={{ position: 'absolute', top: -40, right: -40, width: 200, height: 200, borderRadius: '50%', background: 'radial-gradient(circle,rgba(124,58,237,0.3),transparent 70%)', pointerEvents: 'none' }} />
-              <div style={{ position: 'absolute', bottom: -30, left: 200, width: 150, height: 150, borderRadius: '50%', background: 'radial-gradient(circle,rgba(217,70,239,0.2),transparent 70%)', pointerEvents: 'none' }} />
-
-              <div style={{ position: 'relative' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Box size={20} color="#fff" />
-                  </div>
-                  <Badge style={{ background: 'rgba(124,58,237,0.5)', color: '#e9d5ff', border: '1px solid rgba(124,58,237,0.4)' }}>
-                    Interactive
-                  </Badge>
-                </div>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 28, color: '#fff', marginBottom: 8 }}>
-                  3D Room Designer
-                </h3>
-                <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', maxWidth: 480 }}>
-                  Place furniture in your room, adjust dimensions live, then generate a photorealistic AI render prompt.
-                </p>
-              </div>
-
-              <Button style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', border: '1.5px solid rgba(255,255,255,0.25)', flexShrink: 0 }}>
-                Open Designer <ArrowRight size={15} />
-              </Button>
-            </div>
-          </Link>
-        </div>
+        {/* ── 3D Design Studio: interior + exterior designers ── */}
+        <ThreeDStudioSection interiors={interiors} exteriors={exteriors} />
 
         {/* ── Bottom grid ── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 24, alignItems: 'start' }} className="responsive-grid">

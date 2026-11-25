@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
+import { MemoryRouter } from 'react-router-dom';
 import FloorPlanWizard from './FloorPlanWizard';
 import { floorPlanAPI } from '../../services/api';
 import toast from 'react-hot-toast';
@@ -99,7 +100,7 @@ beforeEach(async () => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => { root.render(<FloorPlanWizard />); });
+  await act(async () => { root.render(<MemoryRouter><FloorPlanWizard /></MemoryRouter>); });
   await flush();
 });
 
@@ -201,7 +202,7 @@ test('opens a previous floor plan from history straight into step 2', async () =
   floorPlanAPI.get.mockResolvedValue({ data: GENERATED });
   act(() => root.unmount());
   root = createRoot(container);
-  await act(async () => { root.render(<FloorPlanWizard />); });
+  await act(async () => { root.render(<MemoryRouter><FloorPlanWizard /></MemoryRouter>); });
   await flush();
 
   expect(text()).toContain('Your previous floor plans');
