@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import FurnitureItem, RoomDesign3D, RoomDesignItem
+from . import redesign_service
 
 
 class FurnitureItemSerializer(serializers.ModelSerializer):
@@ -432,3 +433,19 @@ class ExteriorPhotoSerializer(serializers.Serializer):
         if len(value) > ins.MAX_PHOTO_CHARS:
             raise serializers.ValidationError('The photo is too large.')
         return value
+
+
+class RoomRedesignSerializer(InteriorPhotoSerializer):
+    image = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
+    room_type = serializers.ChoiceField(choices=tuple(redesign_service.ROOM_TYPES))
+    styles = serializers.ListField(
+        child=serializers.ChoiceField(choices=redesign_service.STYLES),
+        allow_empty=False, max_length=redesign_service.MAX_STYLES,
+    )
+    idea = serializers.CharField(required=False, allow_blank=True, max_length=redesign_service.MAX_IDEA_CHARS)
+
+    def validate_image(self, value):
+        return super().validate_image(value) if value else value
+
+    def validate_styles(self, value):
+        return list(dict.fromkeys(value))

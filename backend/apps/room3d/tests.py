@@ -557,3 +557,33 @@ class ExteriorPhotoTests(APITestCase):
         self.assertEqual(r.data['roof_type'], 'hip')
         self.client.force_authenticate(None)
         self.assertEqual(self.client.post(url, {'image': jpeg_data_url()}, format='json').status_code, 401)
+
+
+class RoomRedesignAPITests(APITestCase):
+    url = '/api/room3d/interior/redesign/'
+
+    def test_redesign_generation_and_history(self):
+        from django.core.cache import cache
+        from apps.ai_design.models import AIDesignRequest
+        from .redesign_service import normalize_variation
+
+        cache.clear()
+        user = make_user(41)
+        payload = {'room_type': 'bedroom', 'styles': ['Modern', 'Modern'], 'image': ''}
+        self.assertEqual(self.client.post(self.url, payload, format='json').status_code, 401)
+        self.client.force_authenticate(user)
+        self.assertEqual(self.client.post(self.url, {**payload, 'styles': []}, format='json').status_code, 400)
+        AIDesignRequest.objects.create(user=user, room_type='bedroom', user_idea='Earlier idea')
+        variation = normalize_variation({'title': 'Modern bedroom', 'svg': '<svg/>'}, 'Modern')
+        with mock.patch('apps.room3d.views.RoomRedesignService') as service:
+            service.return_value.redesign.return_value = ([variation], 52)
+            response = self.client.post(self.url, payload, format='json')
+        self.assertEqual(response.status_code, 200, response.data)
+        service.return_value.redesign.assert_called_once_with('bedroom', ['Modern'], '', '')
+        saved_id = response.data['id']
+
+        history = self.client.get('/api/ai/history/', {'design_type': 'interior', 'redesign': 1})
+        self.assertEqual(history.status_code, 200, history.data)
+        records = history.data['results'] if isinstance(history.data, dict) else history.data
+        self.assertEqual([record['id'] for record in records], [saved_id])
+        self.assertEqual(AIDesignRequest.objects.get(pk=saved_id).generated_images, [variation])

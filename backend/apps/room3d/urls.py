@@ -8,7 +8,7 @@ from .views import (
     ExteriorDesignListCreateView, ExteriorDesignDetailView,
     InteriorDesignListCreateView, InteriorDesignDetailView, InteriorPhotoAnalyzeView,
     InteriorShareView, ExteriorShareView, PublicProposalView, PublicProposalRespondView, AIDesign3DView,
-    ExteriorPhotoAnalyzeView,
+    ExteriorPhotoAnalyzeView, RoomRedesignView,
 )
 
 urlpatterns = [
@@ -35,6 +35,7 @@ urlpatterns = [
 
     # 3D interior designer
     path('interior/', InteriorDesignListCreateView.as_view(), name='interior-list'),
+    path('interior/redesign/', RoomRedesignView.as_view(), name='room-redesign'),
     path('interior/analyze-photo/', InteriorPhotoAnalyzeView.as_view(), name='interior-analyze-photo'),
     path('interior/<int:pk>/', InteriorDesignDetailView.as_view(), name='interior-detail'),
     path('interior/<int:pk>/share/', InteriorShareView.as_view(), name='interior-share'),

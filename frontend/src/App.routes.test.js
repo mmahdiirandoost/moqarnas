@@ -15,7 +15,7 @@ jest.mock('./services/api', () => {
     default: {},
     authAPI: stub(), projectsAPI: stub(), designsAPI: stub(), contractorsAPI: stub(),
     paymentsAPI: stub(), aiDesignAPI: stub(), room3dAPI: stub(), floorPlanAPI: stub(),
-    exterior3dAPI: stub(), interior3dAPI: stub(),
+    exterior3dAPI: stub(), interior3dAPI: stub(), redesignAPI: stub(),
   };
 });
 
@@ -160,4 +160,11 @@ test('/proposal/:token is public: clients open it without logging in', async () 
   await settle();
   expect(window.location.pathname).toBe('/proposal/abc123');
   expect(text()).toContain('PROPOSAL-PAGE');
+});
+
+test('/room-redesign opens the authenticated room redesign page', async () => {
+  await visit('/room-redesign', true);
+  await settle();
+  expect(text()).toContain('Redesign your room in seconds');
+  expect(window.location.pathname).toBe('/room-redesign');
 });

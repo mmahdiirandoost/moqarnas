@@ -1,6 +1,10 @@
 from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.throttling import UserRateThrottle
+
+from apps.ai_design.models import AIDesignRequest
+from .redesign_service import RoomRedesignService
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
@@ -9,7 +13,7 @@ from .models import FurnitureItem, RoomDesign3D, RoomDesignItem
 from .serializers import (
     FurnitureItemSerializer,
     RoomDesign3DSerializer, RoomDesign3DCreateSerializer,
-    RoomDesignItemSerializer,
+    RoomDesignItemSerializer, RoomRedesignSerializer,
 )
 from .services import Room3DPromptService
 
@@ -507,3 +511,45 @@ class ExteriorPhotoAnalyzeView(APIView):
         except PhotoError as e:
             return Response({'error': e.message}, status=e.status_code)
         return Response({**analysis, 'tokens_used': tokens})
+
+
+class RoomRedesignThrottle(UserRateThrottle):
+    scope = 'room_redesign'
+    rate = '10/hour'
+
+
+class RoomRedesignView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [RoomRedesignThrottle]
+
+    def post(self, request):
+        serializer = RoomRedesignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        image = data.get('image')
+        idea = data.get('idea', '')
+        styles = data['styles']
+        try:
+            variations, tokens = RoomRedesignService().redesign(data['room_type'], styles, idea, image)
+        except AIError as exc:
+            return Response({'error': exc.message}, status=exc.status_code)
+
+        first = variations[0]
+        saved = AIDesignRequest.objects.create(
+            user=request.user,
+            design_type=AIDesignRequest.DesignType.INTERIOR,
+            room_type=data['room_type'],
+            user_idea=idea or f"Restyle my room ({', '.join(styles)})",
+            style=', '.join(styles),
+            status=AIDesignRequest.Status.COMPLETED,
+            generated_description=first['title'],
+            design_concept=first['concept'],
+            color_scheme={color['role'] or color['name']: color['hex'] for color in first['palette']},
+            materials_suggestions=first['materials'],
+            shopping_list=first['shop_the_look'],
+            generated_images=variations,
+            tokens_used=tokens,
+        )
+        return Response({
+            'id': saved.id, 'had_photo': bool(image), 'variations': variations, 'tokens_used': tokens,
+        })

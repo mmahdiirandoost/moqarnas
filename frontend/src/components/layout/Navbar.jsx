@@ -7,6 +7,7 @@ const NAV = [
   { to:'/dashboard',     label:'Dashboard',       icon:Home,      roles:['client','contractor','designer','admin'] },
   { to:'/projects',      label:'Projects',         icon:FolderOpen,roles:['client','contractor','admin'] },
   { to:'/ai-design',     label:'AI Design',        icon:Sparkles,  roles:['client','designer','admin'] },
+  { to:'/room-redesign', label:'Room Redesign', icon:Sparkles, roles:['client','designer','admin'] },
   { to:'/room-designer', match:['/room-designer','/exterior-designer'], label:'3D Designer', icon:Box, roles:['client','designer','admin'] },
   { to:'/contractors',   label:'Contractors',      icon:Users,     roles:['client','admin'] },
   { to:'/payments',      label:'Payments',         icon:CreditCard,roles:['client','contractor','admin'] },

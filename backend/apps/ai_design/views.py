@@ -82,6 +82,8 @@ class AIDesignListView(generics.ListAPIView):
         project = self.request.query_params.get('project')
         if dtype:   qs = qs.filter(design_type=dtype)
         if project: qs = qs.filter(project_id=project)
+        if self.request.query_params.get('redesign') == '1':
+            qs = qs.filter(design_type=AIDesignRequest.DesignType.INTERIOR, generated_images__0__has_key='svg')
         return qs
 
 

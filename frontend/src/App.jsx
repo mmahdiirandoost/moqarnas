@@ -13,6 +13,7 @@ import NewProject from './pages/NewProject';
 import ProjectDetail from './pages/ProjectDetail';
 import AIDesignStudio from './pages/AIDesignStudio';
 // loaded on demand: pulls in react-three-fiber + drei, which the rest of the site does not need
+const RoomRedesign = React.lazy(() => import('./pages/RoomRedesign'));
 const InteriorDesigner3D = React.lazy(() => import('./pages/InteriorDesigner3D'));
 const ExteriorDesigner3D = React.lazy(() => import('./pages/ExteriorDesigner3D'));
 const ProposalPage = React.lazy(() => import('./pages/ProposalPage'));
@@ -110,6 +111,7 @@ export default function App() {
           <Route path="/projects/new" element={<NewProject />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
           <Route path="/ai-design" element={<AIDesignStudio />} />
+          <Route path="/room-redesign" element={<Suspense fallback={<PageLoader />}><RoomRedesign /></Suspense>} />
           <Route path="/contractors" element={<Contractors />} />
           <Route path="/payments" element={<Payments />} />
           <Route path="/profile" element={<Profile />} />
