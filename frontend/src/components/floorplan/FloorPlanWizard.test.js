@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import FloorPlanWizard from './FloorPlanWizard';
 import { floorPlanAPI } from '../../services/api';
@@ -148,7 +147,7 @@ test('full flow: upload -> analyze -> describe -> generate new plan', async () =
   expect(sentForm.get('image')).toBe(file);
   expect(sentForm.get('name')).toBe('plan');
 
-  // moved to STEP 2 and shows what Claude read
+  // moved to STEP 2 and shows what OpenAI read
   expect(text()).toContain('Step 2');
   expect(text()).toContain('Step 1 complete');
   expect(text()).toContain('A small two-room flat');

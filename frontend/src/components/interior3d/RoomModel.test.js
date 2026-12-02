@@ -6,6 +6,8 @@ import { buildRoom } from './rooms';
 import { buildParams, activeSurfaces } from './catalog';
 import { FURNITURE } from './furniture';
 
+jest.mock('./FurnitureAsset', () => ({ __esModule: true, default: ({ fallback }) => fallback }));
+
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 const render = (room, extra = {}) => ReactThreeTestRenderer.create(<RoomModel room={room} {...extra} />);

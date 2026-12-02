@@ -9,7 +9,7 @@ import { catalogPayload, interiorFromAI, exteriorFromAI } from './aiTo3d';
 import { firstError } from './format';
 
 /**
- * AI Design Studio → 3D: Claude designs the rooms (or the house) from the brief using only priced catalogue
+ * AI Design Studio → 3D: OpenAI designs the rooms (or the house) from the brief using only priced catalogue
  * items, and the result opens as a normal, editable 3D design with its selections, estimate and proposal.
  */
 
@@ -58,7 +58,7 @@ export default function AI3DPanel({ kind, form, concept }) {
   };
 
   return (
-    <div data-testid="ai-3d-panel" style={{ borderRadius: 16, padding: '18px 20px', marginBottom: 24, background: 'var(--gradient-dark)', color: '#fff', boxShadow: '0 8px 32px rgba(30,20,51,0.22)' }}>
+    <div data-testid="ai-3d-panel" style={{ borderRadius: 16, padding: '18px 20px', marginBottom: 24, background: 'var(--gradient-dark)', color: '#fff', boxShadow: '0 8px 32px rgba(23,43,48,0.22)' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Box size={21} />
@@ -67,8 +67,8 @@ export default function AI3DPanel({ kind, form, concept }) {
           <h2 style={{ fontSize: 18, fontWeight: 600, margin: 0 }}>Design it in 3D with AI</h2>
           <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', margin: '4px 0 0', lineHeight: 1.6 }}>
             {kind === 'interior'
-              ? 'Claude plans the rooms, picks every finish and piece of furniture from the priced catalogue, connects the rooms on a floor plan and opens it in the 3D designer — with selections, estimate and a client proposal ready to edit.'
-              : 'Claude shapes the house and picks every exterior material from the priced catalogue, then opens it in the 3D exterior designer with selections, estimate and a client proposal.'}
+              ? 'OpenAI plans the rooms, picks every finish and piece of furniture from the priced catalogue, connects the rooms on a floor plan and opens it in the 3D designer — with selections, estimate and a client proposal ready to edit.'
+              : 'OpenAI shapes the house and picks every exterior material from the priced catalogue, then opens it in the 3D exterior designer with selections, estimate and a client proposal.'}
             {' '}It uses the vision, style, colours and budget you enter below{concept ? ' and the concept you generated' : ''}.
           </p>
           {kind === 'interior' && (
@@ -78,7 +78,7 @@ export default function AI3DPanel({ kind, form, concept }) {
                 return (
                   <button key={t.id} type="button" aria-pressed={on} onClick={() => toggle(t.id)} style={{
                     padding: '5px 11px', borderRadius: 16, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
-                    border: '1px solid ' + (on ? '#c4b5fd' : 'rgba(255,255,255,0.25)'), background: on ? 'rgba(167,139,250,0.35)' : 'transparent', color: '#fff',
+                    border: '1px solid ' + (on ? '#a4cbcc' : 'rgba(255,255,255,0.25)'), background: on ? 'rgba(167,139,250,0.35)' : 'transparent', color: '#fff',
                   }}>{t.emoji} {t.label}</button>
                 );
               })}

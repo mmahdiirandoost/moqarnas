@@ -272,7 +272,7 @@ class InteriorPhotoTests(APITestCase):
         self.assertEqual(self.client.post(PHOTO_URL, {}, format='json').status_code, 400)
 
     def test_missing_api_key_is_a_clear_503(self):
-        with self.settings(ANTHROPIC_API_KEY=''):
+        with self.settings(OPENAI_API_KEY=''):
             r = self.client.post(PHOTO_URL, {'image': jpeg_data_url()}, format='json')
         self.assertEqual(r.status_code, 503)
         self.assertIn('reference', r.data['error'])
@@ -496,7 +496,7 @@ class AIDesign3DTests(APITestCase):
         self.assertEqual(out['materials'], {'walls': {'material': 'brick_red', 'tint': ''}})
 
     def test_endpoint(self):
-        with self.settings(ANTHROPIC_API_KEY=''):
+        with self.settings(OPENAI_API_KEY=''):
             r = self.client.post('/api/room3d/ai-design/', {'kind': 'interior', 'idea': 'x', **CATALOG}, format='json')
         self.assertEqual(r.status_code, 503)
         self.assertEqual(self.client.post('/api/room3d/ai-design/', {'kind': 'garden', 'idea': 'x', **CATALOG}, format='json').status_code, 400)
@@ -546,7 +546,7 @@ class ExteriorPhotoTests(APITestCase):
     def test_endpoint(self):
         url = '/api/room3d/exterior/analyze-photo/'
         self.assertEqual(self.client.post(url, {'image': 'nope'}, format='json').status_code, 400)
-        with self.settings(ANTHROPIC_API_KEY=''):
+        with self.settings(OPENAI_API_KEY=''):
             r = self.client.post(url, {'image': jpeg_data_url()}, format='json')
         self.assertEqual(r.status_code, 503)
         self.assertIn('reference', r.data['error'])

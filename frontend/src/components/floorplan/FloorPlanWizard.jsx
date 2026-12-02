@@ -6,7 +6,7 @@ import { Button, Input, Textarea, Select, Card, Badge, Spinner } from '../ui';
 import FloorPlanView, { downloadSvg, downloadPng } from './FloorPlanView';
 import OpenIn3DButton from './OpenIn3DButton';
 
-const GRADIENT = 'linear-gradient(135deg,#6366f1,#8b5cf6)';
+const GRADIENT = 'linear-gradient(135deg,#375d6a,#178b99)';
 const MAX_MB = 10;
 
 const STYLE_OPTIONS = [
@@ -51,7 +51,7 @@ function Stepper({ step }) {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: done || active ? GRADIENT : 'var(--color-surface-2)',
                 color: done || active ? '#fff' : 'var(--color-text-muted)',
-                boxShadow: active ? '0 0 0 4px rgba(124,58,237,0.15)' : 'none',
+                boxShadow: active ? '0 0 0 4px rgba(8,119,134,0.15)' : 'none',
               }}>
                 {done ? <Check size={16} /> : it.n}
               </div>
@@ -132,7 +132,7 @@ function UploadStep({
             Step 1 — Upload your current floor plan
           </h2>
           <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', marginBottom: 18 }}>
-            Claude will read the image and detect every room, door, window and dimension.
+            OpenAI will read the image and detect every room, door, window and dimension.
           </p>
 
           <input
@@ -157,7 +157,7 @@ function UploadStep({
             >
               <div style={{
                 width: 56, height: 56, borderRadius: 16, background: GRADIENT, margin: '0 auto 14px',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(124,58,237,0.3)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(8,119,134,0.3)',
               }}>
                 <UploadCloud size={26} color="#fff" />
               </div>
@@ -207,7 +207,7 @@ function UploadStep({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', background: 'var(--gradient-soft)', borderRadius: 12 }}>
                   <Spinner size="md" />
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>Claude is reading your floor plan…</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>OpenAI is reading your floor plan…</div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>
                       Detecting rooms, doors, windows and dimensions. This usually takes 15–40 seconds.
                     </div>
@@ -272,15 +272,15 @@ function UploadStep({
         <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, fontFamily: 'var(--font-body)' }}>How it works</h3>
         <ol style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
           <li><strong>Upload</strong> a picture of your current plan.</li>
-          <li>Claude <strong>reads it</strong> and redraws it as a clean digital plan.</li>
+          <li>OpenAI <strong>reads it</strong> and redraws it as a clean digital plan.</li>
           <li><strong>Describe</strong> the layout you want.</li>
-          <li>Claude <strong>designs a new plan</strong> with furniture, a change list and a cost estimate.</li>
+          <li>OpenAI <strong>designs a new plan</strong> with furniture, a change list and a cost estimate.</li>
         </ol>
         <h3 style={{ fontSize: 14, fontWeight: 600, margin: '20px 0 10px', fontFamily: 'var(--font-body)' }}>For the best result</h3>
         <Bullets items={[
           'Use a top-down plan, not an angled photo.',
           'Dark lines on a light background work best.',
-          'Include written dimensions if the plan has them — Claude uses them for scale.',
+          'Include written dimensions if the plan has them — OpenAI uses them for scale.',
           'Crop out titles, tables and large margins.',
         ]} />
       </Card>
@@ -378,7 +378,7 @@ function DescribeForm({ plan, form, setForm, onGenerate, generating, onBack, has
               type="checkbox"
               checked={form.keep_structure}
               onChange={(e) => setForm({ ...form, keep_structure: e.target.checked })}
-              style={{ marginTop: 3, accentColor: '#7c3aed' }}
+              style={{ marginTop: 3, accentColor: '#087786' }}
             />
             <span>
               <strong style={{ color: 'var(--color-text-primary)' }}>Keep the structure</strong> — outer walls and wet areas
@@ -396,7 +396,7 @@ function DescribeForm({ plan, form, setForm, onGenerate, generating, onBack, has
   );
 }
 
-// ── STEP 2 (right): what Claude read ──────────────────────────────────
+// ── STEP 2 (right): what OpenAI read ──────────────────────────────────
 
 function AnalysisView({ plan, onReanalyze, analyzing }) {
   const [tab, setTab] = useState('read');
@@ -442,7 +442,7 @@ function AnalysisView({ plan, onReanalyze, analyzing }) {
       </div>
 
       <div style={{ padding: '14px 20px', display: 'flex', gap: 8 }}>
-        {tabBtn('read', 'What Claude read')}
+        {tabBtn('read', 'What OpenAI read')}
         {tabBtn('original', 'Your upload')}
       </div>
 
@@ -568,7 +568,7 @@ function ResultView({ plan }) {
                 type="checkbox"
                 checked={showFurniture}
                 onChange={(e) => setShowFurniture(e.target.checked)}
-                style={{ accentColor: '#7c3aed' }}
+                style={{ accentColor: '#087786' }}
               />
               Furniture
             </label>
@@ -833,7 +833,7 @@ export default function FloorPlanWizard() {
                   📐
                 </div>
                 <div>
-                  <p style={{ fontWeight: 600, fontSize: 16, marginBottom: 6 }}>Claude is designing your new floor plan…</p>
+                  <p style={{ fontWeight: 600, fontSize: 16, marginBottom: 6 }}>OpenAI is designing your new floor plan…</p>
                   <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', maxWidth: 380 }}>
                     Re-arranging rooms, placing doors, windows and furniture. This can take up to a minute.
                   </p>

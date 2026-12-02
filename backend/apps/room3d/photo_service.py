@@ -1,7 +1,7 @@
 """
 Optional AI reading of a photo of a real room, used to start a 3D interior from it.
 
-Claude vision looks at the photo and answers with a small, fixed vocabulary
+OpenAI vision looks at the photo and answers with a small, fixed vocabulary
 (room type, rough size, wall colour, floor kind, furniture kinds). The frontend maps
 those words onto its own material and furniture catalogue.
 """
@@ -13,7 +13,7 @@ from django.core.files.base import ContentFile
 
 from apps.ai_design.floor_plan_service import prepare_image
 from . import interior_schema as ins
-from .claude import AIError, client_and_model, call_json
+from apps.ai_design.openai_service import AIError, call_json, client_and_model, image_input
 
 PhotoError = AIError
 
@@ -100,18 +100,15 @@ class RoomPhotoService:
 
     def __init__(self):
         self.client, self.model = client_and_model(
-            'AI photo analysis is not set up on the server (ANTHROPIC_API_KEY is missing). '
+            'AI photo analysis is not set up on the server (OPENAI_API_KEY is missing). '
             'Your photo is still kept as a reference.'
         )
 
     def analyze(self, data_url, room_type_hint=None):
         image_bytes, media_type, _ = prepare_image(decode_data_url(data_url))
         data, tokens = call_json(self.client, self.model, SYSTEM_PROMPT, [
-            {'type': 'image', 'source': {
-                'type': 'base64', 'media_type': media_type,
-                'data': base64.b64encode(image_bytes).decode('ascii'),
-            }},
-            {'type': 'text', 'text': ANALYSIS_PROMPT},
+            image_input(image_bytes, media_type),
+            {'type': 'input_text', 'text': ANALYSIS_PROMPT},
         ], max_tokens=1200)
         if data.get('is_room') is False:
             raise PhotoError(data.get('reason') or 'This does not look like a photo of a room.', 422)
@@ -183,15 +180,15 @@ class HousePhotoService:
 
     def __init__(self):
         self.client, self.model = client_and_model(
-            'AI photo reading is not set up on the server (ANTHROPIC_API_KEY is missing). '
+            'AI photo reading is not set up on the server (OPENAI_API_KEY is missing). '
             'Your photo is still kept as a reference.'
         )
 
     def analyze(self, data_url):
         image_bytes, media_type, _ = prepare_image(decode_data_url(data_url))
         data, tokens = call_json(self.client, self.model, 'You are an architect who reads house photos. Answer with one JSON object only.', [
-            {'type': 'image', 'source': {'type': 'base64', 'media_type': media_type, 'data': base64.b64encode(image_bytes).decode('ascii')}},
-            {'type': 'text', 'text': EXTERIOR_PROMPT},
+            image_input(image_bytes, media_type),
+            {'type': 'input_text', 'text': EXTERIOR_PROMPT},
         ], max_tokens=1000)
         if data.get('is_house') is False:
             raise PhotoError(data.get('reason') or 'This does not look like a photo of the outside of a house.', 422)

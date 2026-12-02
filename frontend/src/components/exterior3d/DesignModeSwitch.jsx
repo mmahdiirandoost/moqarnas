@@ -16,7 +16,7 @@ export default function DesignModeSwitch({ active }) {
           fontWeight: on ? 600 : 400, textDecoration: 'none', transition: 'all 0.15s',
           color: on ? '#fff' : 'var(--color-text-secondary)',
           background: on ? 'var(--gradient-primary)' : 'transparent',
-          boxShadow: on ? '0 2px 8px rgba(124,58,237,0.3)' : 'none',
+          boxShadow: on ? '0 2px 8px rgba(8,119,134,0.3)' : 'none',
         }}
       >
         <Icon size={14} /> {label}

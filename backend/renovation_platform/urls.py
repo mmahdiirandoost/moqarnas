@@ -4,6 +4,9 @@ from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
 
+admin.site.site_header = "moqarnas administration"
+admin.site.site_title = "moqarnas admin"
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('apps.users.urls')),

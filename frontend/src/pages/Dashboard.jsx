@@ -7,17 +7,17 @@ import {
 import useAuthStore from '../store/authStore';
 import { projectsAPI, paymentsAPI, aiDesignAPI, exterior3dAPI, interior3dAPI } from '../services/api';
 import ThreeDStudioSection from '../components/exterior3d/ThreeDStudioSection';
-import { Card, Badge, StatusBadge, Spinner, Button } from '../components/ui';
+import { Card, StatusBadge, Spinner, Button } from '../components/ui';
 
 // ── Stat card ─────────────────────────────────────────────────────────
 function StatCard({ label, value, icon: Icon, gradient, to }) {
   const card = (
-    <Card style={{ padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
+    <Card className="dashboard-stat">
       <div style={{
-        width: 48, height: 48, borderRadius: 14, flexShrink: 0,
+        width: 48, height: 48, borderRadius: 'var(--radius-md)', flexShrink: 0,
         background: gradient || 'var(--gradient-primary)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        boxShadow: '0 4px 12px rgba(124,58,237,0.25)',
+        boxShadow: '0 4px 12px rgba(8,119,134,0.25)',
       }}>
         <Icon size={22} color="#fff" />
       </div>
@@ -32,7 +32,7 @@ function StatCard({ label, value, icon: Icon, gradient, to }) {
     </Card>
   );
   return to
-    ? <Link to={to} style={{ textDecoration: 'none' }}>{card}</Link>
+    ? <Link to={to} className="dashboard-link">{card}</Link>
     : card;
 }
 
@@ -40,27 +40,24 @@ function StatCard({ label, value, icon: Icon, gradient, to }) {
 const DESIGN_TYPES = [
   {
     type: 'interior',
-    emoji: '🏠',
+    icon: Home,
     title: 'Interior Design',
     description: 'Transform rooms with AI — materials, color schemes, furniture layouts and full shopping lists.',
-    gradient: 'linear-gradient(135deg,#7c3aed,#a855f7)',
-    badge: 'Popular',
+    gradient: 'linear-gradient(135deg,#087786,#178b99)',
   },
   {
     type: 'exterior',
-    emoji: '🌿',
+    icon: Trees,
     title: 'Exterior Design',
     description: 'Redesign facades, gardens, driveways and outdoor living spaces with professional AI guidance.',
-    gradient: 'linear-gradient(135deg,#d946ef,#ec4899)',
-    badge: 'New',
+    gradient: 'linear-gradient(135deg,#36626a,#4c7073)',
   },
   {
     type: 'floor',
-    emoji: '📐',
+    icon: Layout,
     title: 'Floor Plan Design',
     description: 'Upload your current floor plan, describe your goals, and get a new AI-designed layout in two steps.',
-    gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
-    badge: 'New',
+    gradient: 'linear-gradient(135deg,#375d6a,#178b99)',
   },
 ];
 
@@ -107,16 +104,12 @@ export default function Dashboard() {
       <div className="container">
 
         {/* ── Header ── */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
+        <header className="dashboard-header blueprint-surface">
           <div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 38, marginBottom: 6 }}>
-              Good day, {user?.first_name} 👋
-            </h1>
-            <p style={{ color: 'var(--color-text-secondary)', fontSize: 15 }}>
-              {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-            </p>
+            <h1>Good day, {user?.first_name || 'there'}</h1>
+            <p>{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="dashboard-header-actions">
             <Link to="/ai-design">
               <Button><Sparkles size={15} /> AI Design</Button>
             </Link>
@@ -126,14 +119,14 @@ export default function Dashboard() {
               </Link>
             )}
           </div>
-        </div>
+        </header>
 
         {/* ── Stats ── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16, marginBottom: 40 }}>
-          <StatCard label="Active projects"  value={active.length}    icon={FolderOpen} gradient="linear-gradient(135deg,#7c3aed,#a855f7)" to="/projects" />
+          <StatCard label="Active projects"  value={active.length}    icon={FolderOpen} gradient="linear-gradient(135deg,#087786,#178b99)" to="/projects" />
           <StatCard label="Completed"        value={completed.length} icon={TrendingUp}  gradient="linear-gradient(135deg,#10b981,#059669)" to="/projects" />
-          <StatCard label="AI Designs"       value={aiHistory.length} icon={Sparkles}    gradient="linear-gradient(135deg,#d946ef,#c026d3)" to="/ai-design" />
-          <StatCard label="Transactions"     value={payments.length}  icon={CreditCard}  gradient="linear-gradient(135deg,#6366f1,#4f46e5)" to="/payments" />
+          <StatCard label="AI Designs"       value={aiHistory.length} icon={Sparkles}    gradient="linear-gradient(135deg,#36626a,#30565e)" to="/ai-design" />
+          <StatCard label="Transactions"     value={payments.length}  icon={CreditCard}  gradient="linear-gradient(135deg,#375d6a,#28434b)" to="/payments" />
         </div>
 
         {/* ── AI Design launcher ── */}
@@ -142,7 +135,7 @@ export default function Dashboard() {
             <div>
               <h2 style={{ fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Start an AI Design</h2>
               <p style={{ fontSize: 14, color: 'var(--color-text-secondary)' }}>
-                Choose a design type — Claude generates a complete professional package.
+                Choose a design type — OpenAI generates a complete professional package.
               </p>
             </div>
             <Link to="/ai-design" style={{ fontSize: 13, color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -151,28 +144,23 @@ export default function Dashboard() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
-            {DESIGN_TYPES.map(({ type, emoji, title, description, gradient, badge }) => (
-              <Link key={type} to={'/ai-design?type=' + type} style={{ textDecoration: 'none' }}>
-                <Card style={{ padding: 24, cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
+            {DESIGN_TYPES.map(({ type, icon: Icon, title, description, gradient }) => (
+              <Link key={type} to={'/ai-design?type=' + type} className="dashboard-link">
+                <Card className="dashboard-design" style={{ padding: 24, cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
                   {/* top accent bar */}
                   <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: gradient }} />
 
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14, marginTop: 8 }}>
                     <div style={{
-                      width: 48, height: 48, borderRadius: 14, background: gradient, flexShrink: 0,
+                      width: 48, height: 48, borderRadius: 'var(--radius-md)', background: gradient, flexShrink: 0,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 22, boxShadow: '0 4px 14px rgba(124,58,237,0.3)',
+                      fontSize: 22, boxShadow: '0 4px 14px rgba(8,119,134,0.3)',
                     }}>
-                      {emoji}
+                      <Icon size={24} color="#fff" />
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                         <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-text-primary)' }}>{title}</span>
-                        {badge && (
-                          <Badge variant={badge === 'New' ? 'magenta' : 'accent'} style={{ fontSize: 10 }}>
-                            {badge}
-                          </Badge>
-                        )}
                       </div>
                       <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
                         {description}
@@ -193,10 +181,10 @@ export default function Dashboard() {
         <ThreeDStudioSection interiors={interiors} exteriors={exteriors} />
 
         {/* ── Bottom grid ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 24, alignItems: 'start' }} className="responsive-grid">
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 360px)', gap: 24, alignItems: 'start' }} className="responsive-grid">
 
           {/* Recent projects */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <h2 style={{ fontSize: 18, fontWeight: 600 }}>Recent projects</h2>
               <Link to="/projects" style={{ fontSize: 13, color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -220,7 +208,7 @@ export default function Dashboard() {
                   <Link key={p.id} to={'/projects/' + p.id} style={{ textDecoration: 'none' }}>
                     <Card style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', gap: 16 }}>
                       <div style={{ width: 10, height: 10, borderRadius: '50%', background: 'var(--gradient-primary)', flexShrink: 0 }} />
-                      <div style={{ flex: 1 }}>
+                      <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                         <div style={{ fontWeight: 500, marginBottom: 3 }}>{p.title}</div>
                         <div style={{ fontSize: 13, color: 'var(--color-text-secondary)', textTransform: 'capitalize' }}>
                           {(p.room_type || '').replace(/_/g, ' ')} · {p.city}
@@ -235,7 +223,7 @@ export default function Dashboard() {
           </div>
 
           {/* Recent AI designs */}
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <h2 style={{ fontSize: 18, fontWeight: 600 }}>AI Designs</h2>
               <Link to="/ai-design" style={{ fontSize: 13, color: 'var(--color-accent)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -257,9 +245,9 @@ export default function Dashboard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {aiHistory.slice(0, 5).map(d => {
                   const grad =
-                    d.design_type === 'exterior' ? 'linear-gradient(135deg,#d946ef,#ec4899)' :
-                    d.design_type === 'floor'    ? 'linear-gradient(135deg,#6366f1,#8b5cf6)' :
-                    'linear-gradient(135deg,#7c3aed,#a855f7)';
+                    d.design_type === 'exterior' ? 'linear-gradient(135deg,#36626a,#4c7073)' :
+                    d.design_type === 'floor'    ? 'linear-gradient(135deg,#375d6a,#178b99)' :
+                    'linear-gradient(135deg,#087786,#178b99)';
                   return (
                     <Card key={d.id} style={{ padding: '14px 16px' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>

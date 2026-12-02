@@ -77,7 +77,7 @@ class CreatePaymentIntentView(APIView):
                 'payment_id': payment.id,
             })
 
-        except stripe.error.StripeError as e:
+        except stripe.StripeError as e:
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -176,7 +176,7 @@ class StripeWebhookView(APIView):
             event = stripe.Webhook.construct_event(
                 payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
             )
-        except (ValueError, stripe.error.SignatureVerificationError):
+        except (ValueError, stripe.SignatureVerificationError):
             return Response(status=400)
 
         if event['type'] == 'payment_intent.succeeded':

@@ -220,7 +220,7 @@ export function SelectionsView({ lines, totals, roomGroups = [], onSelection, on
                       <tr key={l.key} data-testid={`line-${l.key}`} style={{ borderTop: '1px solid var(--color-border)', opacity: l.include ? 1 : 0.5 }}>
                         <td style={{ padding: '8px 0 8px 14px' }}>
                           <input type="checkbox" aria-label={`Include ${l.name}`} checked={l.include} disabled={l.status === 'declined'}
-                            onChange={(e) => onSelection(l.key, { include: e.target.checked })} style={{ accentColor: '#7c3aed' }} />
+                            onChange={(e) => onSelection(l.key, { include: e.target.checked })} style={{ accentColor: '#087786' }} />
                         </td>
                         <td style={{ padding: '6px 8px 6px 0' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

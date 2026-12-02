@@ -1,35 +1,52 @@
 import React, { useMemo } from 'react';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three-stdlib';
 import { getTexture } from '../exterior3d/textures';
 import { metricBox } from '../exterior3d/geometry';
 import { shade } from '../exterior3d/patterns';
+import FurnitureAsset from './FurnitureAsset';
 
 /**
- * Procedural furniture: every piece is drawn from boxes and cylinders in its own frame
+ * Procedural furniture: each piece is built from meshes in its own frame
  * (centred on x/z, standing on y = 0, front facing +z), so nothing is downloaded.
  * `color` is the main finish (the user can re-colour it), other parts use fixed accents.
  */
 
 const boxCache = new Map();
-/** shared metric-UV box geometry (cached per size, lives for the page) */
-function boxGeo(w, h, d) {
-  const key = `${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}`;
-  if (!boxCache.has(key)) boxCache.set(key, metricBox(w, h, d));
+/** Shared geometry with finish textures sized in metres. */
+function boxGeo(w, h, d, radius) {
+  const key = `${w}|${h}|${d}|${radius}`;
+  if (!boxCache.has(key)) {
+    const geometry = radius > 0 ? new RoundedBoxGeometry(w, h, d, 2, radius) : metricBox(w, h, d);
+    if (radius > 0) {
+      const uv = geometry.attributes.uv;
+      const faceSize = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+      geometry.groups.forEach(({ start, count }, face) => {
+        const [u, v] = faceSize[face];
+        for (let i = start; i < start + count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
+      });
+    }
+    boxCache.set(key, geometry);
+  }
   return boxCache.get(key);
 }
 
 const FINISH = {
   wood: { id: 'fx_wood', gen: 'wood', opts: { planks: 3 }, size: [0.6, 0.9] },
-  fabric: { id: 'fx_fabric', gen: 'carpet', size: [0.35, 0.35] },
+  fabric: { id: 'fx_fabric', gen: 'upholstery', size: [0.16, 0.16] },
   rug: { id: 'fx_rug', gen: 'carpet', size: [0.6, 0.6] },
 };
+
+const UPHOLSTERY_BUMP = { ...FINISH.fabric, id: 'fx_fabric_bump', base: '#808080' };
 
 function Mat({ color, finish, rough = 0.8, metal = 0, emissive, emissiveIntensity = 0, transparent, opacity, side }) {
   const fx = FINISH[finish];
   const map = useMemo(() => (fx ? getTexture({ ...fx, base: color }, color) : null), [fx, color]);
+  const bump = finish === 'fabric' ? getTexture(UPHOLSTERY_BUMP) : map;
   return (
     <meshStandardMaterial
       map={map} color={map ? '#ffffff' : color} roughness={rough} metalness={metal}
+      bumpMap={bump} bumpScale={finish === 'wood' ? 0.0015 : 0.00065}
       emissive={emissive || '#000000'} emissiveIntensity={emissiveIntensity}
       transparent={transparent} opacity={opacity === undefined ? 1 : opacity} depthWrite={!transparent}
       side={side === undefined ? THREE.FrontSide : side}
@@ -38,9 +55,9 @@ function Mat({ color, finish, rough = 0.8, metal = 0, emissive, emissiveIntensit
 }
 
 /** box: size [w,h,d], position of its centre */
-function B({ s, p, c, f, r, m, rot, e, ei, cast = true, ...rest }) {
+function B({ s, p, c, f, r, m, rot, e, ei, cast = true, radius = f === 'fabric' ? 0.035 : f === 'wood' ? 0.003 : 0, ...rest }) {
   return (
-    <mesh geometry={boxGeo(s[0], s[1], s[2])} position={p} rotation={rot} castShadow={cast} receiveShadow>
+    <mesh geometry={boxGeo(s[0], s[1], s[2], Math.min(radius, Math.min(...s) / 4))} position={p} rotation={rot} castShadow={cast} receiveShadow>
       <Mat color={c} finish={f} rough={r} metal={m} emissive={e} emissiveIntensity={ei} {...rest} />
     </mesh>
   );
@@ -99,13 +116,13 @@ const MODELS = {
       <>
         <B s={[w, 0.24, d]} p={[0, 0.2, 0]} c={c} f="fabric" />
         {Array.from({ length: n }, (_, i) => (
-          <B key={i} s={[cw - 0.02, 0.14, d - 0.26]} p={[-w / 2 + arm + (i + 0.5) * cw, seatH - 0.05, 0.1]} c={shade(c, 0.05)} f="fabric" />
+          <B key={i} s={[cw - 0.02, 0.14, d - 0.26]} p={[-w / 2 + arm + (i + 0.5) * cw, seatH - 0.05, 0.1]} c={shade(c, 0.025)} f="fabric" radius={0.045} />
         ))}
         <B s={[w, h - 0.2, 0.22]} p={[0, 0.2 + (h - 0.2) / 2, -d / 2 + 0.11]} c={c} f="fabric" />
         <B s={[arm, 0.62 - 0.08, d]} p={[-w / 2 + arm / 2, 0.08 + 0.27, 0]} c={c} f="fabric" />
         <B s={[arm, 0.62 - 0.08, d]} p={[w / 2 - arm / 2, 0.08 + 0.27, 0]} c={c} f="fabric" />
         {Array.from({ length: n }, (_, i) => (
-          <B key={`b${i}`} s={[cw - 0.06, 0.4, 0.14]} p={[-w / 2 + arm + (i + 0.5) * cw, seatH + 0.22, -d / 2 + 0.28]} rot={[-0.18, 0, 0]} c={shade(c, 0.08)} f="fabric" />
+          <B key={`b${i}`} s={[cw - 0.06, 0.4, 0.14]} p={[-w / 2 + arm + (i + 0.5) * cw, seatH + 0.22, -d / 2 + 0.28]} rot={[-0.18, 0, 0]} c={shade(c, 0.035)} f="fabric" radius={0.045} />
         ))}
         {legs(w, d, 0.08, 0.08, DARK, 0.04, true)}
       </>
@@ -388,11 +405,12 @@ export const MODEL_NAMES = Object.keys(MODELS);
 export default function FurnitureModel({ def, tint, lit = false }) {
   const Model = MODELS[def.model] || MODELS.cabinet;
   const [w, d, h] = def.size;
-  return <Model w={w} d={d} h={h} c={(def.tintable && tint) || def.color} lit={lit} />;
+  const fallback = <Model w={w} d={d} h={h} c={(def.tintable && tint) || def.color} lit={lit} />;
+  return <FurnitureAsset def={def} tint={tint} fallback={fallback} />;
 }
 
 /** outline box drawn around the selected / hovered piece */
-export function SelectionBox({ size, color = '#7c3aed' }) {
+export function SelectionBox({ size, color = '#1b9fb0' }) {
   const geo = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(size[0] + 0.06, size[2] + 0.04, size[1] + 0.06)), [size]);
   return (
     <>

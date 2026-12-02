@@ -1,7 +1,7 @@
 version: "3.9"
 
 # ──────────────────────────────────────────────────────
-# Renovation Platform — Violet/Magenta theme
+# Renovation Platform
 # 4 services: db → backend → frontend → nginx
 #
 # Start:  cp .env.example .env && bash scripts/start.sh
@@ -63,17 +63,19 @@ services:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
 
-  # ── React SPA (served by `serve`) ──────────────────
+  # ── React SPA ──────────────────────────────────────
   front:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-}
     container_name: renovation_frontend
     restart: unless-stopped
     ports:
       - "3000:3000"
     healthcheck:
-      test: ["CMD-SHELL","wget -qO- http://localhost:3000/ || exit 1"]
+      test: ["CMD-SHELL","wget -qO- http://127.0.0.1:3000/ || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

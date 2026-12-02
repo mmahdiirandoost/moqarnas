@@ -56,7 +56,7 @@ function SurfaceList({ params, materials, selected, onSelect, kept = [] }) {
               display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
               border: '1.5px solid ' + (on ? 'var(--color-accent)' : 'var(--color-border)'),
               background: on ? 'var(--color-accent-light)' : '#fff',
-              boxShadow: on ? '0 0 0 3px rgba(124,58,237,0.12)' : 'none',
+              boxShadow: on ? '0 0 0 3px rgba(8,119,134,0.12)' : 'none',
             }}
           >
             <Swatch def={def} tint={materials[s.id].tint} size={36} />
@@ -582,7 +582,7 @@ export default function ExteriorDesigner3D() {
               {compare.on && photo && (
                 <div style={{ position: 'absolute', right: 12, bottom: 64, display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.92)', border: '1px solid var(--color-border)' }}>
                   <span style={{ fontSize: 12 }}>Photo</span>
-                  <input type="range" aria-label="Photo opacity" min={0.1} max={0.9} step={0.05} value={compare.opacity} onChange={(e) => setCompare((c) => ({ ...c, opacity: parseFloat(e.target.value) }))} style={{ width: 90, accentColor: '#7c3aed' }} />
+                  <input type="range" aria-label="Photo opacity" min={0.1} max={0.9} step={0.05} value={compare.opacity} onChange={(e) => setCompare((c) => ({ ...c, opacity: parseFloat(e.target.value) }))} style={{ width: 90, accentColor: '#087786' }} />
                   <button type="button" aria-label="Close photo" onClick={() => setCompare((c) => ({ ...c, on: false }))} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}><X size={13} /></button>
                 </div>
               )}
@@ -611,7 +611,7 @@ export default function ExteriorDesigner3D() {
                 <input
                   type="range" aria-label="Time of day" min={PARAM_LIMITS.timeOfDay[0]} max={PARAM_LIMITS.timeOfDay[1]} step={PARAM_LIMITS.timeOfDay[2]}
                   value={params.timeOfDay} onChange={(e) => setParam('timeOfDay', parseFloat(e.target.value))}
-                  style={{ width: 150, accentColor: '#7c3aed' }}
+                  style={{ width: 150, accentColor: '#087786' }}
                 />
                 <span style={{ fontSize: 12, fontWeight: 600, width: 42 }}>{formatHour(params.timeOfDay)}</span>
               </div>

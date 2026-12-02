@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import Brand from './Brand';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Home, FolderOpen, Sparkles, Users, CreditCard, LogOut, Menu, X, ChevronDown, Box, Home as HomeIcon } from 'lucide-react';
+import { Home, FolderOpen, Sparkles, Users, CreditCard, LogOut, Menu, X, ChevronDown, Box } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 
 const NAV = [
@@ -24,23 +25,20 @@ export default function Navbar() {
   const links = NAV.filter(l => l.roles.includes(user?.role));
 
   return (
-    <nav style={{ background:'#fff', borderBottom:'1px solid var(--color-border)', position:'sticky', top:0, zIndex:40, boxShadow:'0 1px 0 rgba(124,58,237,0.06)' }}>
+    <nav className="workspace-nav" aria-label="Workspace">
       <div className="container" style={{ display:'flex', alignItems:'center', height:64, gap:16 }}>
 
         {/* Logo */}
         <Link to="/dashboard" style={{ display:'flex', alignItems:'center', gap:10, flexShrink:0, textDecoration:'none' }}>
-          <div style={{ width:36, height:36, borderRadius:10, background:'var(--gradient-primary)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 4px 12px rgba(124,58,237,0.35)' }}>
-            <span style={{ color:'#fff', fontWeight:800, fontSize:16 }}>R</span>
-          </div>
-          <span style={{ fontFamily:'var(--font-display)', fontSize:20, color:'var(--color-text-primary)' }}>Renovate</span>
+          <Brand />
         </Link>
 
         {/* Desktop links */}
-        <div style={{ display:'flex', alignItems:'center', gap:2, flex:1 }} className="hide-mobile">
+        <div style={{ display:'flex', alignItems:'center', gap:2, flex:1 }} className="workspace-nav-desktop">
           {links.map(({ to, match, label, icon:Icon }) => {
             const active = (match || [to]).some((p) => location.pathname.startsWith(p));
             return (
-              <Link key={to} to={to} style={{
+              <Link key={to} to={to} aria-current={active ? 'page' : undefined} style={{
                 display:'flex', alignItems:'center', gap:5, padding:'7px 11px',
                 borderRadius:8, fontSize:13, fontWeight: active?500:400,
                 color: active?'var(--color-accent)':'var(--color-text-secondary)',
@@ -54,7 +52,7 @@ export default function Navbar() {
         </div>
 
         {/* User menu */}
-        <div style={{ position:'relative', marginLeft:'auto' }} className="hide-mobile">
+        <div style={{ position:'relative', marginLeft:'auto' }} className="workspace-nav-desktop">
           <button onClick={()=>setUserMenu(!userMenu)} style={{
             display:'flex', alignItems:'center', gap:8, padding:'6px 12px',
             borderRadius:8, border:'1px solid var(--color-border)', background:'#fff',
@@ -82,20 +80,21 @@ export default function Navbar() {
         </div>
 
         {/* Mobile toggle */}
-        <button onClick={()=>setMobile(!mobile)} style={{ background:'none', border:'none', color:'var(--color-text-primary)', marginLeft:'auto', cursor:'pointer' }} className="show-mobile">
+        <button onClick={()=>setMobile(!mobile)} style={{ background:'none', border:'none', color:'var(--color-text-primary)', marginLeft:'auto', cursor:'pointer' }} className="workspace-nav-toggle" aria-label={mobile ? 'Close navigation' : 'Open navigation'} aria-expanded={mobile}>
           {mobile ? <X size={22}/> : <Menu size={22}/>}
         </button>
       </div>
 
       {/* Mobile drawer */}
       {mobile && (
-        <div style={{ borderTop:'1px solid var(--color-border)', padding:'12px 0', background:'#fff' }}>
+        <div className="workspace-nav-drawer" style={{ borderTop:'1px solid var(--color-border)', padding:'12px 0', background:'#fff' }}>
           {links.map(({to,label,icon:Icon})=>(
             <Link key={to} to={to} onClick={()=>setMobile(false)}
               style={{ display:'flex', alignItems:'center', gap:10, padding:'12px 24px', fontSize:14, color:'var(--color-text-secondary)', textDecoration:'none' }}>
               <Icon size={16}/>{label}
             </Link>
           ))}
+          <Link to="/profile" onClick={()=>setMobile(false)} style={{ display:'block', padding:'12px 24px', fontSize:14, color:'var(--color-text-secondary)' }}>My Profile</Link>
           <button onClick={handleLogout} style={{ width:'100%', textAlign:'left', padding:'12px 24px', fontSize:14, color:'var(--color-red)', background:'none', border:'none', cursor:'pointer', display:'flex', alignItems:'center', gap:10 }}>
             <LogOut size={16}/> Log out
           </button>

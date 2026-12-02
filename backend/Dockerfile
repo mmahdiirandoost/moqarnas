@@ -1,5 +1,5 @@
 # ── Stage 1: build deps ───────────────────────────────
-FROM python:3.11-slim AS builder
+FROM python:3.13-slim-bookworm AS builder
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc libpq-dev libjpeg-dev zlib1g-dev && rm -rf /var/lib/apt/lists/*
@@ -7,7 +7,7 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && pip install --prefix=/install --no-cache-dir -r requirements.txt
 
 # ── Stage 2: runtime ──────────────────────────────────
-FROM python:3.11-slim
+FROM python:3.13-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=renovation_platform.settings \

@@ -9,7 +9,7 @@ version: "3.9"
 
 services:
 
-  db:
+  db_service:
     ports:
       - "5432:5432"
 
@@ -26,21 +26,23 @@ services:
              python manage.py runserver 0.0.0.0:8000"
     environment:
       DEBUG: "True"
-      DB_HOST: db
+      DB_HOST: db_service
     ports:
       - "8000:8000"             # Direct backend access for API testing
 
-  frontend:
-    image: node:20-alpine
+  front:
+    image: renovation-platform-front-dev
+    build:
+      target: builder
     working_dir: /app
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    command: sh -c "npm install && npm start"
+    command: sh -c "npm ci && npm start"
     environment:
       REACT_APP_API_URL: http://localhost:8000/api
       CHOKIDAR_USEPOLLING: "true"   # Required for hot-reload in Docker
-      WDS_SOCKET_PORT: 0
+      API_PROXY_TARGET: http://backend:8000
     ports:
       - "3000:3000"             # Direct frontend access
 

@@ -1,19 +1,14 @@
-import anthropic
-import json
-from django.conf import settings
+from apps.ai_design.openai_service import AIError, call_json, client_and_model
+
 
 
 class Room3DPromptService:
     """
-    Uses Claude to:
+    Uses OpenAI to:
     1. Build a detailed, photorealistic image-generation prompt from the room layout + selected items
     2. Generate a room description for the client
     3. Suggest missing items or compatibility issues
     """
-
-    def __init__(self):
-        self.client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-        self.model = "claude-opus-4-6"
 
     def generate_room_prompt(self, design_data: dict) -> dict:
         """
@@ -26,21 +21,12 @@ class Room3DPromptService:
         prompt = self._build_prompt(design_data)
 
         try:
-            message = self.client.messages.create(
-                model=self.model,
-                max_tokens=2048,
-                system=self._system_prompt(),
-                messages=[{"role": "user", "content": prompt}],
-            )
-            raw = message.content[0].text
-            tokens = message.usage.input_tokens + message.usage.output_tokens
-            parsed = self._parse(raw)
-            parsed["tokens_used"] = tokens
-            return parsed
-
-        except anthropic.APIError as e:
+            client, model = client_and_model()
+            data, tokens = call_json(client, model, self._system_prompt(), prompt, 2048)
+            return self._format_result(data, tokens)
+        except AIError as exc:
             return {
-                "error": str(e),
+                "error": exc.message,
                 "image_prompt": self._fallback_prompt(design_data),
                 "description": "",
                 "suggestions": [],
@@ -111,32 +97,17 @@ Return a JSON object with EXACTLY this structure:
             f"Eye-level perspective, architectural CGI, 8K, ray-traced lighting."
         )
 
-    def _parse(self, raw: str) -> dict:
-        text = raw.strip()
-        if "```json" in text:
-            text = text.split("```json")[1].split("```")[0].strip()
-        elif "```" in text:
-            text = text.split("```")[1].split("```")[0].strip()
-        try:
-            data = json.loads(text)
-            return {
-                "image_prompt": data.get("image_prompt", ""),
-                "description": data.get("description", ""),
-                "camera_angle": data.get("camera_angle", ""),
-                "dominant_style": data.get("dominant_style", ""),
-                "color_palette_summary": data.get("color_palette_summary", ""),
-                "suggestions": data.get("suggestions", []),
-                "missing_items": data.get("missing_items", []),
-                "estimated_cost_range": data.get("estimated_cost_range", ""),
-                "compatibility_score": data.get("compatibility_score", 70),
-                "error": None,
-            }
-        except json.JSONDecodeError as e:
-            return {
-                "image_prompt": self._fallback_prompt({}),
-                "description": raw[:500],
-                "suggestions": [],
-                "missing_items": [],
-                "compatibility_score": 50,
-                "error": f"Parse error: {e}",
-            }
+    def _format_result(self, data, tokens):
+        return {
+            "image_prompt": data.get("image_prompt", ""),
+            "description": data.get("description", ""),
+            "camera_angle": data.get("camera_angle", ""),
+            "dominant_style": data.get("dominant_style", ""),
+            "color_palette_summary": data.get("color_palette_summary", ""),
+            "suggestions": data.get("suggestions", []),
+            "missing_items": data.get("missing_items", []),
+            "estimated_cost_range": data.get("estimated_cost_range", ""),
+            "compatibility_score": data.get("compatibility_score", 70),
+            "error": None,
+            "tokens_used": tokens,
+        }

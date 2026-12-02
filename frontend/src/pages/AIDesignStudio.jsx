@@ -15,7 +15,7 @@ const TYPES = {
   interior: {
     label: 'Interior Design',
     emoji: '🏠',
-    gradient: 'linear-gradient(135deg,#7c3aed,#a855f7)',
+    gradient: 'linear-gradient(135deg,#087786,#178b99)',
     description: 'AI designs your room from scratch — materials, colors, furniture, cost breakdown.',
     rooms: [
       { value: '', label: 'Select room type...' },
@@ -32,7 +32,7 @@ const TYPES = {
   exterior: {
     label: 'Exterior Design',
     emoji: '🌿',
-    gradient: 'linear-gradient(135deg,#d946ef,#ec4899)',
+    gradient: 'linear-gradient(135deg,#36626a,#4c7073)',
     description: 'Transform facades, gardens and outdoor living areas with AI landscape design.',
     rooms: [
       { value: '', label: 'Select area type...' },
@@ -48,8 +48,8 @@ const TYPES = {
   floor: {
     label: 'Floor Plan Design',
     emoji: '📐',
-    gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)',
-    description: 'Upload your current plan, describe what you want, and Claude redraws a new layout with furniture, changes and costs.',
+    gradient: 'linear-gradient(135deg,#375d6a,#178b99)',
+    description: 'Upload your current plan, describe what you want, and OpenAI redraws a new layout with furniture, changes and costs.',
     rooms: [
       { value: '', label: 'Select layout type...' },
       { value: 'open_plan',      label: 'Open Plan Layout' },
@@ -166,7 +166,7 @@ export default function AIDesignStudio() {
       setHistory(prev => [data, ...prev]);
       toast.success('Design generated!');
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Generation failed. Check your Anthropic API key.');
+      toast.error(err.response?.data?.error || 'Generation failed. Check your OpenAI configuration.');
     } finally {
       setGenerating(false);
     }
@@ -204,14 +204,14 @@ export default function AIDesignStudio() {
             width: 48, height: 48, borderRadius: 14, fontSize: 24,
             background: 'var(--gradient-primary)', display: 'flex',
             alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 14px rgba(124,58,237,0.3)',
+            boxShadow: '0 4px 14px rgba(8,119,134,0.3)',
           }}>
             ✨
           </div>
           <div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 32 }}>AI Design Studio</h1>
             <p style={{ color: 'var(--color-text-secondary)', fontSize: 14 }}>
-              Describe your space — Claude generates a full professional design package.
+              Describe your space — OpenAI generates a full professional design package.
             </p>
           </div>
         </div>
@@ -230,7 +230,7 @@ export default function AIDesignStudio() {
                   border: '2px solid ' + (isActive ? 'var(--color-accent)' : 'var(--color-border)'),
                   background: isActive ? 'var(--color-accent-light)' : '#fff',
                   cursor: 'pointer', transition: 'all 0.2s',
-                  boxShadow: isActive ? '0 0 0 3px rgba(124,58,237,0.12)' : 'none',
+                  boxShadow: isActive ? '0 0 0 3px rgba(8,119,134,0.12)' : 'none',
                 }}
               >
                 <div style={{
@@ -365,7 +365,7 @@ export default function AIDesignStudio() {
 
                 {generating && (
                   <p style={{ fontSize: 12, color: 'var(--color-text-muted)', textAlign: 'center' }}>
-                    Claude is working on your design — usually 15–30 seconds.
+                    OpenAI is working on your design — usually 15–30 seconds.
                   </p>
                 )}
               </form>
@@ -416,7 +416,7 @@ export default function AIDesignStudio() {
                   Your design will appear here
                 </h3>
                 <p style={{ fontSize: 14, color: 'var(--color-text-secondary)', maxWidth: 360 }}>
-                  Fill in the form and click generate. Claude will produce a complete {cfg.label.toLowerCase()} package.
+                  Fill in the form and click generate. OpenAI will produce a complete {cfg.label.toLowerCase()} package.
                 </p>
               </div>
             )}
@@ -434,7 +434,7 @@ export default function AIDesignStudio() {
                 <div style={{ textAlign: 'center' }}>
                   <p style={{ fontWeight: 600, fontSize: 16, marginBottom: 8 }}>Generating {cfg.label}…</p>
                   <p style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-                    Claude is analysing your idea and crafting a professional design package.
+                    OpenAI is analysing your idea and crafting a professional design package.
                   </p>
                 </div>
                 <Spinner size="md" />
@@ -644,7 +644,7 @@ export default function AIDesignStudio() {
                 {/* Image generation prompt */}
                 {result.image_prompt && (
                   <Section title="AI Image Generation Prompt" defaultOpen={false}>
-                    <div style={{ padding: '14px 16px', background: '#1e1433', borderRadius: 10, fontSize: 13, lineHeight: 1.8, color: '#e9d5ff', fontFamily: 'monospace', marginBottom: 12 }}>
+                    <div style={{ padding: '14px 16px', background: '#172b30', borderRadius: 10, fontSize: 13, lineHeight: 1.8, color: '#c8e8e8', fontFamily: 'monospace', marginBottom: 12 }}>
                       {result.image_prompt}
                     </div>
                     <Button variant="outline" size="sm" onClick={copyPrompt}>

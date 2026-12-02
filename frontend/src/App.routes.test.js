@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
 import App from './App';
 import useAuthStore from './store/authStore';
 
@@ -75,7 +74,7 @@ test('"/" shows the public home page (not a blank page or the API)', async () =>
   await visit('/');
   expect(window.location.pathname).toBe('/');
   expect(text()).toContain('Design, plan and build your renovation');
-  expect(text()).toContain('What is Renovate?');
+  expect(text()).toContain('What is moqarnas?');
   expect(text()).toContain('AI Interior Design');
   expect(text()).toContain('AI Exterior Design');
   expect(text()).toContain('AI Floor Plan Design');
@@ -109,7 +108,7 @@ test('logged-in users see "Open dashboard" instead of sign-in buttons', async ()
 test('/login renders (regression: Badge was not imported -> white page)', async () => {
   await visit('/login');
   expect(text()).toContain('Welcome back');
-  expect(text()).toContain('Powered by Claude AI');
+  expect(text()).toContain('Powered by OpenAI');
 });
 
 test('/register renders', async () => {

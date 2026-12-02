@@ -26,7 +26,7 @@ export function Slider({ label, value, min, max, step, unit = '', onChange, disa
       <input
         type="range" aria-label={label} min={min} max={max} step={step} value={value} disabled={disabled}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        style={{ width: '100%', accentColor: '#7c3aed' }}
+        style={{ width: '100%', accentColor: '#087786' }}
       />
     </div>
   );
@@ -59,7 +59,7 @@ export function Segmented({ label, value, options, onChange }) {
 export function Toggle({ label, checked, onChange, disabled, hint }) {
   return (
     <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1 }}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} style={{ accentColor: '#7c3aed' }} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} style={{ accentColor: '#087786' }} />
       <span>{label}{hint && <span style={{ color: 'var(--color-text-muted)', fontSize: 11 }}> — {hint}</span>}</span>
     </label>
   );
@@ -86,8 +86,8 @@ export function SavedDialog({
 }) {
   return (
     <div role="dialog" aria-label={label} style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'rgba(30,20,51,0.5)', backdropFilter: 'blur(4px)' }} onClick={onClose} />
-      <div style={{ position: 'relative', width: '100%', maxWidth: 720, maxHeight: '80vh', overflow: 'auto', background: '#fff', borderRadius: 18, padding: 22, boxShadow: '0 24px 64px rgba(124,58,237,0.25)' }}>
+      <div style={{ position: 'absolute', inset: 0, background: 'rgba(23,43,48,0.5)', backdropFilter: 'blur(4px)' }} onClick={onClose} />
+      <div style={{ position: 'relative', width: '100%', maxWidth: 720, maxHeight: '80vh', overflow: 'auto', background: '#fff', borderRadius: 18, padding: 22, boxShadow: '0 24px 64px rgba(8,119,134,0.25)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <h2 style={{ fontSize: 18, fontFamily: 'var(--font-body)', fontWeight: 600 }}>{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted)' }}><X size={20} /></button>

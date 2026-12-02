@@ -104,8 +104,8 @@ def floor_plan_upload_path(instance, filename):
 class FloorPlanDesign(models.Model):
     """
     Two-step floor plan flow.
-      Step 1: user uploads a plan image -> Claude (vision) reads it  -> `analysis`
-      Step 2: user describes what they want -> Claude generates      -> `result`
+      Step 1: user uploads a plan image -> OpenAI (vision) reads it  -> `analysis`
+      Step 2: user describes what they want -> OpenAI generates      -> `result`
     """
 
     class Status(models.TextChoices):

@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import AI3DPanel from './AI3DPanel';
@@ -27,7 +26,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); });
 
 const FORM = { room_type: 'full_home', user_idea: 'Calm family flat', style: 'Japandi', color_palette: 'oak, sage', budget_range: '$40k' };
 
-test('interior: Claude designs the chosen rooms from the catalogue and the design opens in 3D', async () => {
+test('interior: OpenAI designs the chosen rooms from the catalogue and the design opens in 3D', async () => {
   await mount('interior', FORM);
   const pressed = Array.from(container.querySelectorAll('button[aria-pressed="true"]')).map((b) => b.textContent);
   expect(pressed.map((t) => t.replace(/^\S+ /, '')).sort()).toEqual(['Bathroom', 'Bedroom', 'Hallway', 'Kitchen', 'Living room']);

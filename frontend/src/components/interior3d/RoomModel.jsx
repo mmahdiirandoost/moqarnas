@@ -62,12 +62,12 @@ function SurfaceMaterial({ id }) {
   const tint = def.tintable ? spec.tint : '';
   const map = useMemo(() => getTexture(def, tint), [def, tint]);
   const on = selected && selected.kind === 'surface' && selected.id === id;
-  const glow = on ? 0.08 : hovered === `surface:${id}` ? 0.035 : 0;
+  const glow = on ? 0.08 : hovered === `surface:${id}` ? 0.025 : 0;
   return (
     <meshStandardMaterial
       map={map} color={map ? '#ffffff' : (tint || def.base)} roughness={def.rough} metalness={def.metal}
       bumpMap={map && def.bump ? map : null} bumpScale={(def.bump || 0) * 0.4}
-      emissive="#7c3aed" emissiveIntensity={glow}
+      emissive="#c6d6e5" emissiveIntensity={glow}
     />
   );
 }
@@ -228,7 +228,7 @@ function Piece({ p, def, H }) {
       onPointerOut={() => { ctx.setHovered(null); if (!drag.current) document.body.style.cursor = ''; }}
     >
       <FurnitureModel def={def} tint={p.tint} lit={ctx.lightsOn} />
-      {(isSel || isHover) && <SelectionBox size={def.mount === 'ceiling' ? [def.size[0], def.size[1], def.size[2] + 0.45] : def.size} color={isSel ? '#7c3aed' : '#c4b5fd'} />}
+      {(isSel || isHover) && <SelectionBox size={def.mount === 'ceiling' ? [def.size[0], def.size[1], def.size[2] + 0.45] : def.size} color={isSel ? '#1b9fb0' : '#a4cbcc'} />}
       {def.model === 'pendant' && ctx.lightsOn && <pointLight position={[0, 0.02, 0]} intensity={2.2} distance={6} decay={1.6} color="#ffe2b8" />}
       {def.model === 'floorLamp' && ctx.lightsOn && <pointLight position={[0, def.size[2] - 0.2, 0]} intensity={1.4} distance={4} decay={1.6} color="#ffe2b8" />}
     </group>

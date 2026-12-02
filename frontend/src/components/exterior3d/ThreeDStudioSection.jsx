@@ -1,22 +1,19 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Sofa, Building2, ArrowRight } from 'lucide-react';
-import { Badge } from '../ui';
 
-function StudioCard({ to, icon: Icon, title, text, badge, cta, accent }) {
+function StudioCard({ to, icon: Icon, title, text, cta }) {
   return (
     <Link to={to} style={{ textDecoration: 'none', display: 'block' }}>
-      <div style={{
-        height: '100%', borderRadius: 20, overflow: 'hidden', position: 'relative', padding: '28px 30px',
-        background: 'var(--gradient-dark)', boxShadow: '0 8px 32px rgba(30,20,51,0.25)',
+      <div className="blueprint-surface" style={{
+        height: '100%', borderRadius: 'var(--radius-lg)', padding: '25px 27px',
+        borderLeft: '3px solid var(--color-brand)', boxShadow: 'var(--shadow-sm)',
       }}>
-        <div style={{ position: 'absolute', top: -50, right: -40, width: 200, height: 200, borderRadius: '50%', background: `radial-gradient(circle,${accent},transparent 70%)`, pointerEvents: 'none' }} />
         <div style={{ position: 'relative' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon size={21} color="#fff" />
             </div>
-            <Badge style={{ background: 'rgba(124,58,237,0.5)', color: '#e9d5ff', border: '1px solid rgba(124,58,237,0.4)' }}>{badge}</Badge>
           </div>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 26, color: '#fff', marginBottom: 8 }}>{title}</h3>
           <p style={{ fontSize: 14, lineHeight: 1.65, color: 'rgba(255,255,255,0.65)', marginBottom: 18, minHeight: 70 }}>{text}</p>
@@ -67,15 +64,15 @@ export default function ThreeDStudioSection({ interiors = [], exteriors = [] }) 
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 300px),1fr))', gap: 18 }}>
         <StudioCard
-          to="/room-designer" icon={Sofa} badge="New" accent="rgba(124,58,237,0.35)"
+          to="/room-designer" icon={Sofa}
           title="3D Interior Designer"
           text="Plan every room of your home in 3D — floors, walls, tiles and doors from a priced material list, plus furniture with prices. Start from a photo of your room if you like."
           cta="Open interior designer"
         />
         <StudioCard
-          to="/exterior-designer" icon={Building2} badge="New" accent="rgba(217,70,239,0.35)"
+          to="/exterior-designer" icon={Building2}
           title="3D Exterior Designer"
           text="Shape your house in 3D — roof, windows, porch, garage — and assign materials like brick, siding, roofing and glass to every surface."
           cta="Open exterior designer"

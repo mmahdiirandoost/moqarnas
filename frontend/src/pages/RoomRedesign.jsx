@@ -209,7 +209,7 @@ export default function RoomRedesign() {
         <Badge variant="violet"><Wand2 size={12} /> AI Redesign</Badge>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 4vw, 40px)', margin: '10px 0 6px' }}>Redesign your room in seconds</h1>
         <p style={{ color: 'var(--color-text-secondary)', fontSize: 15, maxWidth: 640, margin: 0 }}>
-          Snap a photo, pick up to {MAX_STYLES} styles, and Claude reimagines your space, with a rendering,
+          Snap a photo, pick up to {MAX_STYLES} styles, and OpenAI reimagines your space, with a rendering,
           colour palette, finishes and a shoppable list of everything in the room.
         </p>
       </div>
@@ -308,7 +308,7 @@ export default function RoomRedesign() {
             <div style={{ position: 'sticky', top: 84 }}>
               <Render variation={v} photo={result.photo} />
               <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '8px 0 0' }}>
-                {result.photo ? 'Drag across the image to compare. ' : ''}The illustration is drawn by Claude and shows the idea, not an exact photo.
+                {result.photo ? 'Drag across the image to compare. ' : ''}The illustration is drawn by OpenAI and shows the idea, not an exact photo.
               </p>
             </div>
             <VariationDetails v={v} />

@@ -11,15 +11,15 @@ import React, { forwardRef } from 'react';
  */
 
 const ROOM_COLORS = {
-  living: '#ede9fe', kitchen: '#fef3c7', dining: '#ffedd5', bedroom: '#fae8ff',
+  living: '#e1f1f0', kitchen: '#fef3c7', dining: '#ffedd5', bedroom: '#f0ebe2',
   bathroom: '#dbeafe', toilet: '#e0f2fe', hallway: '#f1f5f9', entry: '#f1f5f9',
-  office: '#e0e7ff', storage: '#f3f4f6', laundry: '#ccfbf1', balcony: '#dcfce7',
-  garage: '#e5e7eb', utility: '#f3f4f6', other: '#f5f3ff',
+  office: '#e3eeec', storage: '#f3f4f6', laundry: '#ccfbf1', balcony: '#dcfce7',
+  garage: '#e5e7eb', utility: '#f3f4f6', other: '#eef3ef',
 };
 
 const WALL = 0.14;
 const PAD = 0.6;
-const FONT = 'Inter, Helvetica, Arial, sans-serif';
+const FONT = 'Barlow, Inter, Helvetica, Arial, sans-serif';
 
 export const roomColor = (type) => ROOM_COLORS[type] || ROOM_COLORS.other;
 
@@ -83,8 +83,8 @@ function Opening({ o, W, H }) {
   return (
     <g>
       {gap}
-      <line x1={o.x} y1={o.y} x2={leaf.x2} y2={leaf.y2} stroke="#7c3aed" strokeWidth={0.04} />
-      <path d={arc} fill="none" stroke="#7c3aed" strokeWidth={0.03} strokeDasharray="0.08 0.06" />
+      <line x1={o.x} y1={o.y} x2={leaf.x2} y2={leaf.y2} stroke="#087786" strokeWidth={0.04} />
+      <path d={arc} fill="none" stroke="#087786" strokeWidth={0.03} strokeDasharray="0.08 0.06" />
     </g>
   );
 }
@@ -118,7 +118,7 @@ const FloorPlanView = forwardRef(function FloorPlanView(
       {/* subtle 1 m grid */}
       <defs>
         <pattern id="fp-grid" width="1" height="1" patternUnits="userSpaceOnUse">
-          <path d="M 1 0 L 0 0 0 1" fill="none" stroke="#f1eefb" strokeWidth="0.02" />
+          <path d="M 1 0 L 0 0 0 1" fill="none" stroke="#e0eae5" strokeWidth="0.02" />
         </pattern>
       </defs>
       <rect x={-PAD} y={-PAD} width={vbW} height={vbH} fill="#ffffff" />
@@ -137,15 +137,15 @@ const FloorPlanView = forwardRef(function FloorPlanView(
           <g key={r.id}>
             <rect
               x={r.x} y={r.y} width={r.w} height={r.h}
-              fill={roomColor(r.type)} stroke="#1e1433" strokeWidth={WALL} strokeLinejoin="miter"
+              fill={roomColor(r.type)} stroke="#172b30" strokeWidth={WALL} strokeLinejoin="miter"
             />
             {showLabels && (
               <g style={{ pointerEvents: 'none' }}>
-                <text x={r.x + r.w / 2} y={cy} textAnchor="middle" fontSize={fs} fontWeight="600" fill="#1e1433">
+                <text x={r.x + r.w / 2} y={cy} textAnchor="middle" fontSize={fs} fontWeight="600" fill="#172b30">
                   {r.name}
                 </text>
                 {!compact && (r.h >= 1.3 || hasFurniture) && (
-                  <text x={r.x + r.w / 2} y={cy + fs * 1.05} textAnchor="middle" fontSize={fs * 0.78} fill="#6b5b95">
+                  <text x={r.x + r.w / 2} y={cy + fs * 1.05} textAnchor="middle" fontSize={fs * 0.78} fill="#50696d">
                     {area} m²
                   </text>
                 )}
@@ -160,12 +160,12 @@ const FloorPlanView = forwardRef(function FloorPlanView(
         <g key={`f${i}`} style={{ pointerEvents: 'none' }}>
           <rect
             x={f.x} y={f.y} width={f.w} height={f.h} rx={0.06}
-            fill="rgba(255,255,255,0.92)" stroke="#7c3aed" strokeWidth={0.03}
+            fill="rgba(255,255,255,0.92)" stroke="#087786" strokeWidth={0.03}
           />
           {f.w >= 0.9 && f.h >= 0.45 && (
             <text
               x={f.x + f.w / 2} y={f.y + f.h / 2} textAnchor="middle" dominantBaseline="central"
-              fontSize={clamp(f.w / ((f.name || '').length * 0.62 || 1), 0.1, 0.17)} fill="#5b4d7a"
+              fontSize={clamp(f.w / ((f.name || '').length * 0.62 || 1), 0.1, 0.17)} fill="#43585d"
             >
               {f.name}
             </text>
@@ -178,11 +178,11 @@ const FloorPlanView = forwardRef(function FloorPlanView(
 
       {/* scale bar */}
       <g transform={`translate(0 ${h + 0.4})`}>
-        <line x1={0} y1={0} x2={1} y2={0} stroke="#1e1433" strokeWidth={0.05} />
-        <line x1={0} y1={-0.08} x2={0} y2={0.08} stroke="#1e1433" strokeWidth={0.04} />
-        <line x1={1} y1={-0.08} x2={1} y2={0.08} stroke="#1e1433" strokeWidth={0.04} />
-        <text x={1.15} y={0.06} fontSize={0.2} fill="#1e1433">1 m</text>
-        <text x={w} y={0.06} textAnchor="end" fontSize={0.2} fill="#6b5b95">
+        <line x1={0} y1={0} x2={1} y2={0} stroke="#172b30" strokeWidth={0.05} />
+        <line x1={0} y1={-0.08} x2={0} y2={0.08} stroke="#172b30" strokeWidth={0.04} />
+        <line x1={1} y1={-0.08} x2={1} y2={0.08} stroke="#172b30" strokeWidth={0.04} />
+        <text x={1.15} y={0.06} fontSize={0.2} fill="#172b30">1 m</text>
+        <text x={w} y={0.06} textAnchor="end" fontSize={0.2} fill="#50696d">
           {Math.round(w * 10) / 10} × {Math.round(h * 10) / 10} m
         </text>
       </g>

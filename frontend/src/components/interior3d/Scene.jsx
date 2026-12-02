@@ -49,6 +49,17 @@ export function WalkControls({ enabled, bounds, speed = 1.6 }) {
   return null;
 }
 
+const CAMERA = { position: [8, 8, 10], fov: 40, near: 0.035, far: 400 };
+
+function InteriorLens({ eyeView }) {
+  const camera = useThree((state) => state.camera);
+  useEffect(() => {
+    camera.fov = eyeView ? 53 : 40;
+    camera.updateProjectionMatrix();
+  }, [camera, eyeView]);
+  return null;
+}
+
 /** camera-sized "room" for the whole home: its bounds and tallest ceiling */
 export function homeViewParams(rooms) {
   const b = homeBounds(rooms);
@@ -72,21 +83,27 @@ export default function Scene({ rooms, activeId, scope = 'room', selected, onSel
   const day = daylight(params.timeOfDay);
   const sun = roomSunVector(params.timeOfDay);
   const warm = params.timeOfDay < 8 || params.timeOfDay > 18;
+  const eyeView = viewGoal?.name === 'eye';
+  const [eyeX, , eyeZ] = home && eyeView ? roomOffset(room, bounds) : [0, 0, 0];
+  const cameraGoal = useMemo(() => {
+    if (!viewGoal || (!eyeX && !eyeZ)) return viewGoal;
+    const translate = ([x, y, z]) => [x + eyeX, y, z + eyeZ];
+    return { ...viewGoal, pos: translate(viewGoal.pos), target: translate(viewGoal.target) };
+  }, [viewGoal, eyeX, eyeZ]);
 
   return (
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [R + 2, params.height + R + 1, params.length / 2 + R + 2], fov: 40, near: 0.05, far: 400 }}
+      camera={CAMERA}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       onPointerMissed={() => onSelect && onSelect(null)}
       style={{ width: '100%', height: '100%', display: 'block' }}
     >
-      <color attach="background" args={[day > 0.2 ? '#dfe9f2' : '#1c2333']} />
+      <color attach="background" args={[day > 0.2 ? '#e2e5e7' : '#22252c']} />
       {day > 0.2 && <Sky distance={4500} sunPosition={sun.map((v) => v * 100)} turbidity={4} rayleigh={1.4} mieCoefficient={0.005} mieDirectionalG={0.8} />}
 
-      <hemisphereLight args={['#eef4ff', '#b9a68f', 0.35 + 0.45 * day]} />
-      <ambientLight intensity={0.12 + (params.lightsOn ? 0.18 : 0)} />
+      <hemisphereLight args={['#f0f4fa', '#a39887', 0.16 + 0.34 * day]} />
       <directionalLight
         castShadow
         position={sun.map((v) => v * 30)}
@@ -96,15 +113,15 @@ export default function Scene({ rooms, activeId, scope = 'room', selected, onSel
         shadow-camera-left={-R} shadow-camera-right={R} shadow-camera-top={R} shadow-camera-bottom={-R}
         shadow-camera-far={Math.max(90, R * 6)}
         shadow-camera-near={1}
-        shadow-bias={-0.0003} shadow-normalBias={0.03}
+        shadow-bias={-0.00012} shadow-normalBias={0.012}
       />
       {(home ? rooms : [room]).filter((r) => r.params.lightsOn).map((r) => {
         const o = home ? roomOffset(r, bounds) : [0, 0, 0];
         const rr = Math.max(r.params.width, r.params.length);
-        return <pointLight key={r.id} position={[o[0], r.params.height - 0.25, o[2]]} intensity={day > 0.5 ? 1.2 : 3} distance={rr * 2.2} decay={1.4} color="#ffe6c4" />;
+        return <pointLight key={r.id} position={[o[0], r.params.height - 0.25, o[2]]} intensity={day > 0.5 ? 6 : 16} distance={rr * 2.2} decay={2} color="#ffe6c4" />;
       })}
 
-      <Environment resolution={128} frames={1}>
+      <Environment resolution={128} frames={1} environmentIntensity={0.22 + 0.38 * day}>
         <Lightformer form="rect" intensity={1.3} position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[20, 20, 1]} color="#f4f1ea" />
         <Lightformer form="rect" intensity={0.9} position={[-10, 3, -6]} rotation-y={Math.PI / 2} scale={[14, 5, 1]} color="#fff2dc" />
         <Lightformer form="rect" intensity={0.6} position={[10, 3, 6]} rotation-y={-Math.PI / 2} scale={[14, 5, 1]} color="#dbeafe" />
@@ -113,7 +130,7 @@ export default function Scene({ rooms, activeId, scope = 'room', selected, onSel
       {/* the ground around the room, seen through windows and from above */}
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow raycast={() => null}>
         <planeGeometry args={[200, 200]} />
-        <meshStandardMaterial color={day > 0.2 ? '#cfd3c8' : '#30343c'} roughness={1} />
+        <meshStandardMaterial color={day > 0.2 ? '#bcbab3' : '#303137'} roughness={1} />
       </mesh>
 
       <Suspense fallback={null}>
@@ -135,9 +152,11 @@ export default function Scene({ rooms, activeId, scope = 'room', selected, onSel
         dampingFactor={0.08}
         minDistance={0.3}
         maxDistance={home ? Math.max(45, R * 3) : 45}
-        maxPolarAngle={Math.PI / 2 - 0.02}
+        maxPolarAngle={eyeView ? Math.PI * 0.75 : Math.PI / 2 - 0.02}
+        enablePan={!eyeView}
       />
-      <CameraRig goal={viewGoal} controlsRef={controlsRef} />
+      <InteriorLens eyeView={eyeView} />
+      <CameraRig goal={cameraGoal} controlsRef={controlsRef} />
       <WalkControls
         enabled={walk}
         bounds={home

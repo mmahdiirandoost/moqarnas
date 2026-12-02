@@ -129,7 +129,7 @@ export const room3dAPI = {
 };
 
 // ── Floor plan: 2-step flow (upload+analyze -> describe+generate) ─────
-const AI_TIMEOUT = 180000; // Claude can take a while on large plans
+const AI_TIMEOUT = 180000; // OpenAI can take a while on large plans
 
 export const redesignAPI = {
   redesign: (data) => api.post('/room3d/interior/redesign/', data, { timeout: AI_TIMEOUT }),

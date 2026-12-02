@@ -1,5 +1,5 @@
 /**
- * AI → 3D design. The backend (POST /room3d/ai-design/) gets the catalogue from here so Claude can only
+ * AI → 3D design. The backend (POST /room3d/ai-design/) gets the catalogue from here so OpenAI can only
  * pick items that exist and have a price; the answer is turned into a normal, editable 3D design.
  */
 import { MATERIALS as INTERIOR_MATERIALS, buildMaterials, buildParams } from '../interior3d/catalog';

@@ -2,18 +2,17 @@
 "Redesign my room", the way the Houzz app does it: optional photo of the room + a room type +
 up to three styles → one redesign per style.
 
-Everything comes from Claude. Claude cannot paint photos, so each redesign includes an
+The OpenAI model generates the design and an
 illustrated SVG render of the room (same layout as the photo when there is one), plus the
 palette, finishes and a "shop the look" list with rough prices.
 The SVG is checked against an allow-list before it leaves the server.
 """
-import base64
 import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
 from apps.ai_design.floor_plan_service import prepare_image
-from .claude import AIError, client_and_model, call_json
+from apps.ai_design.openai_service import AIError, call_json, client_and_model, image_input
 from .photo_service import decode_data_url, _clamp, HEX_RE
 
 ROOM_TYPES = {
@@ -180,12 +179,12 @@ class RoomRedesignService:
 
     def __init__(self):
         self.client, self.model = client_and_model(
-            'AI redesign is not set up on the server (ANTHROPIC_API_KEY is missing).'
+            'AI redesign is not set up on the server (OPENAI_API_KEY is missing).'
         )
 
     def _one(self, image_block, room_label, style, idea):
         content = ([image_block] if image_block else []) + [
-            {'type': 'text', 'text': build_prompt(room_label, style, idea, bool(image_block))},
+            {'type': 'input_text', 'text': build_prompt(room_label, style, idea, bool(image_block))},
         ]
         data, tokens = call_json(self.client, self.model, SYSTEM_PROMPT, content, max_tokens=8000)
         if data.get('is_room') is False:
@@ -196,12 +195,9 @@ class RoomRedesignService:
         image_block = None
         if image:
             image_bytes, media_type, _ = prepare_image(decode_data_url(image))
-            image_block = {'type': 'image', 'source': {
-                'type': 'base64', 'media_type': media_type,
-                'data': base64.b64encode(image_bytes).decode('ascii'),
-            }}
+            image_block = image_input(image_bytes, media_type)
         room_label = ROOM_TYPES.get(room_type, 'room')
-        # one Claude call per style, side by side, so three styles take about as long as one
+        # one OpenAI call per style, side by side, so three styles take about as long as one
         with ThreadPoolExecutor(max_workers=MAX_STYLES) as pool:
             futures = [pool.submit(self._one, image_block, room_label, s, idea) for s in styles]
             results, errors = [], []

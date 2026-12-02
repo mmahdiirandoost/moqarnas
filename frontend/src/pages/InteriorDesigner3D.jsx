@@ -246,7 +246,7 @@ function SurfacesPanel({ room, selected, onSelect, onStyle }) {
             style={{
               display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
               border: '1.5px solid ' + (on ? 'var(--color-accent)' : 'var(--color-border)'), background: on ? 'var(--color-accent-light)' : '#fff',
-              boxShadow: on ? '0 0 0 3px rgba(124,58,237,0.12)' : 'none',
+              boxShadow: on ? '0 0 0 3px rgba(8,119,134,0.12)' : 'none',
             }}
           >
             <Swatch def={def} tint={spec.tint} size={34} />
@@ -547,7 +547,7 @@ export default function InteriorDesigner3D() {
   const [dirty, setDirty] = useState(false);
   const [leftTab, setLeftTab] = useState('home');
   const [rightTab, setRightTab] = useState('edit');
-  const [viewGoal, setViewGoal] = useState(() => ({ key: 0, ...cameraPreset('dollhouse', initial.rooms[0].params) }));
+  const [viewGoal, setViewGoal] = useState(() => ({ key: 0, name: 'eye', ...cameraPreset('eye', initial.rooms[0].params) }));
   const [showSaved, setShowSaved] = useState(false);
   const [saved, setSaved] = useState([]);
   const [savedLoading, setSavedLoading] = useState(false);
@@ -571,7 +571,7 @@ export default function InteriorDesigner3D() {
   const webgl = useMemo(() => isWebGLAvailable(), []);
 
   const room = rooms.find((r) => r.id === activeId) || rooms[0];
-  const flyTo = useCallback((viewName, params) => setViewGoal((g) => ({ key: g.key + 1, ...cameraPreset(viewName, params) })), []);
+  const flyTo = useCallback((viewName, params) => setViewGoal((g) => ({ key: g.key + 1, name: viewName, ...cameraPreset(viewName, params) })), []);
   // rooms with the doorways and shared walls that follow from the floor plan
   const linkedRooms = useMemo(() => withLinks(rooms, connections), [rooms, connections]);
   const brokenConnections = useMemo(() => computeLinks(rooms, connections).broken, [rooms, connections]);
@@ -596,7 +596,8 @@ export default function InteriorDesigner3D() {
     setRooms(fresh.rooms); setActiveId(fresh.activeId); setOverrides({}); setSelected(null); setAnalysis(null);
     setConnections([]); setBoard(emptyBoard()); setBrief({}); setShareToken(null); setApproval({}); setScope('room');
     setName(DEFAULT_NAME); setDesignId(null); setDirty(false); loadedIdRef.current = undefined;
-    flyTo('dollhouse', fresh.rooms[0].params);
+    setWalking(false);
+    flyTo('eye', fresh.rooms[0].params);
   }, [flyTo, resetHistory]);
 
   // open a saved design from /room-designer/:id (or go back to a blank one)
@@ -618,7 +619,8 @@ export default function InteriorDesigner3D() {
         setScope(next.length > 1 ? 'home' : 'room');
         setName(data.name || DEFAULT_NAME); setDesignId(data.id); loadedIdRef.current = data.id;
         setDirty(false); setSelected(null); setAnalysis(null);
-        flyTo('dollhouse', next.length > 1 ? homeViewParams(next) : next[0].params);
+        setWalking(false);
+        flyTo(next.length > 1 ? 'dollhouse' : 'eye', next.length > 1 ? homeViewParams(next) : next[0].params);
       })
       .catch(() => { if (!cancelled) { toast.error('Could not open that design.'); navigate('/room-designer', { replace: true }); } })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -648,7 +650,7 @@ export default function InteriorDesigner3D() {
     if (rid === activeId) return;
     const r = rooms.find((x) => x.id === rid);
     setActiveId(rid); setSelected(null); setCompare((c) => ({ ...c, on: false }));
-    if (r && scope === 'room') flyTo('dollhouse', r.params);
+    if (r && scope === 'room') flyTo(viewGoal.name, r.params);
   };
 
   // a new room goes on the plan wall-to-wall with the right-most room, with a door between them
@@ -658,7 +660,7 @@ export default function InteriorDesigner3D() {
     const neighbour = rooms.find((o) => sharedWall(o, r));
     setRooms((rs) => [...rs, r]); setActiveId(r.id); setSelected(null); setDirty(true);
     if (neighbour) setConnections((cs) => [...cs, connectRooms([...rooms, r], cs, neighbour.id, r.id).connection].filter(Boolean));
-    if (scope === 'room') flyTo('dollhouse', r.params);
+    if (scope === 'room') flyTo(viewGoal.name, r.params);
   };
 
   const removeRoom = (rid) => {
@@ -668,7 +670,7 @@ export default function InteriorDesigner3D() {
     const rest = rooms.filter((x) => x.id !== rid);
     setRooms(rest); setDirty(true);
     setConnections((cs) => cs.filter((c) => c.a !== rid && c.b !== rid));
-    if (rid === activeId) { setActiveId(rest[0].id); setSelected(null); flyTo('dollhouse', rest[0].params); }
+    if (rid === activeId) { setActiveId(rest[0].id); setSelected(null); flyTo(viewGoal.name, scope === 'home' && viewGoal.name !== 'eye' ? homeViewParams(rest) : rest[0].params); }
   };
 
   const duplicateRoom = (rid) => {
@@ -808,7 +810,7 @@ export default function InteriorDesigner3D() {
     if (room.furniture.length && !window.confirm('Replace the furniture in this room with what the AI found?')) return;
     const next = roomFromAnalysis(room, analysis);
     updateRoom(() => next); setAnalysis(null); setSelected(null);
-    flyTo('dollhouse', next.params);
+    flyTo(viewGoal.name, scope === 'home' && viewGoal.name !== 'eye' ? viewParams : next.params);
     toast.success('Room updated from the photo.');
   };
 
@@ -1107,8 +1109,8 @@ export default function InteriorDesigner3D() {
           <div style={{ position: 'absolute', top: 12, left: 12, display: 'flex', gap: 6, flexWrap: 'wrap', maxWidth: '45%' }}>
             <span style={{ display: 'inline-flex', borderRadius: 9, overflow: 'hidden', border: '1px solid var(--color-border)' }}>
               {[['room', 'This room'], ['home', 'Whole home']].map(([v, label]) => (
-                <button key={v} type="button" aria-pressed={scope === v} onClick={() => { setScope(v); flyTo('dollhouse', v === 'home' ? homeViewParams(rooms) : room.params); }}
-                  style={{ ...overlayBtn, borderRadius: 0, border: 'none', ...(scope === v ? { background: '#2b2533', color: '#fff', fontWeight: 600 } : {}) }}>
+                <button key={v} type="button" aria-pressed={scope === v} onClick={() => { setScope(v); setWalking(false); flyTo(v === 'home' ? 'dollhouse' : 'eye', v === 'home' ? homeViewParams(rooms) : room.params); }}
+                  style={{ ...overlayBtn, borderRadius: 0, border: 'none', ...(scope === v ? { background: '#1b343b', color: '#fff', fontWeight: 600 } : {}) }}>
                   {label}
                 </button>
               ))}
@@ -1134,15 +1136,15 @@ export default function InteriorDesigner3D() {
 
               <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 6 }}>
                 {VIEW_NAMES.map((v) => (
-                  <button key={v} type="button" style={{ ...overlayBtn, ...(v === 'eye' && walking ? { background: '#2b2533', color: '#fff' } : {}) }}
-                    onClick={() => { setWalking(v === 'eye'); flyTo(v, viewParams); }} aria-label={`${VIEW_LABELS[v]} view`}>{VIEW_LABELS[v]}</button>
+                  <button key={v} type="button" aria-pressed={v === viewGoal.name} style={{ ...overlayBtn, ...(v === viewGoal.name ? { background: '#1b343b', color: '#fff' } : {}) }}
+                    onClick={() => { setWalking(v === 'eye'); flyTo(v, v === 'eye' ? room.params : viewParams); }} aria-label={`${VIEW_LABELS[v]} view`}>{VIEW_LABELS[v]}</button>
                 ))}
-                <button type="button" style={overlayBtn} onClick={() => { setWalking(false); flyTo('dollhouse', viewParams); }} aria-label="Reset view" title="Reset view"><RotateCcw size={12} /></button>
+                <button type="button" style={overlayBtn} onClick={() => { setWalking(false); flyTo(scope === 'home' ? 'dollhouse' : 'eye', viewParams); }} aria-label="Reset view" title="Reset view"><RotateCcw size={12} /></button>
                 <button type="button" style={overlayBtn} onClick={addView} aria-label="Add view to proposal" title="Save this view to the mood board and the client proposal"><ImagePlus size={12} /> Add view</button>
               </div>
 
               {walking && (
-                <div data-testid="walk-hint" style={{ position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 10, background: 'rgba(43,37,51,0.88)', color: '#fff', fontSize: 12 }}>
+                <div data-testid="walk-hint" style={{ position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 10, background: 'rgba(27,52,59,0.88)', color: '#fff', fontSize: 12 }}>
                   <Footprints size={14} /> Walk with W A S D or the arrow keys · drag to look around
                   <button type="button" onClick={() => { setWalking(false); flyTo('dollhouse', viewParams); }} style={{ ...overlayBtn, padding: '2px 8px' }}>Done</button>
                 </div>
@@ -1160,7 +1162,7 @@ export default function InteriorDesigner3D() {
                 <input
                   type="range" aria-label="Time of day" min={PARAM_LIMITS.timeOfDay[0]} max={PARAM_LIMITS.timeOfDay[1]} step={PARAM_LIMITS.timeOfDay[2]}
                   value={room.params.timeOfDay} onChange={(e) => setParam('timeOfDay', parseFloat(e.target.value))}
-                  style={{ width: 130, accentColor: '#7c3aed' }}
+                  style={{ width: 130, accentColor: '#087786' }}
                 />
                 <span style={{ fontSize: 12, fontWeight: 600, width: 42 }}>{formatHour(room.params.timeOfDay)}</span>
                 <button type="button" aria-label="Room lights" aria-pressed={room.params.lightsOn} title="Room lights" onClick={() => setParam('lightsOn', !room.params.lightsOn)}
@@ -1175,7 +1177,7 @@ export default function InteriorDesigner3D() {
                   <button type="button" style={{ ...overlayBtn, padding: '3px 8px' }} aria-pressed={compare.on} onClick={() => setCompare((c) => ({ ...c, on: !c.on }))}>{compare.on ? 'Hide photo' : 'Compare photo'}</button>
                   {compare.on && (
                     <input type="range" aria-label="Photo opacity" min={0.1} max={0.9} step={0.05} value={compare.opacity}
-                      onChange={(e) => setCompare((c) => ({ ...c, opacity: parseFloat(e.target.value) }))} style={{ width: 80, accentColor: '#7c3aed' }} />
+                      onChange={(e) => setCompare((c) => ({ ...c, opacity: parseFloat(e.target.value) }))} style={{ width: 80, accentColor: '#087786' }} />
                   )}
                   {compare.on && <button type="button" aria-label="Close photo" onClick={() => setCompare((c) => ({ ...c, on: false }))} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', padding: 0 }}><X size={13} /></button>}
                 </div>

@@ -3,51 +3,45 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@hookform/resolvers": "3.6.0",
-    "@react-three/drei": "9.122.0",
-    "@react-three/fiber": "8.18.0",
-    "@stripe/react-stripe-js": "2.7.1",
-    "@stripe/stripe-js": "3.4.1",
-    "axios": "1.7.2",
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@stripe/react-stripe-js": "7.1.0",
+    "@stripe/stripe-js": "10.5.0",
+    "axios": "1.21.1",
     "clsx": "2.1.1",
-    "date-fns": "3.6.0",
-    "lucide-react": "0.383.0",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "react-hook-form": "7.51.5",
-    "react-hot-toast": "2.4.1",
-    "react-query": "3.39.3",
-    "react-router-dom": "6.23.1",
-    "three": "0.165.0",
-    "zod": "3.23.8",
-    "zustand": "4.5.2"
+    "lucide-react": "1.85.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
+    "react-hot-toast": "2.6.1",
+    "react-router-dom": "7.18.7",
+    "three": "0.187.0",
+    "three-stdlib": "2.36.1",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@react-three/test-renderer": "8.2.4",
-    "@types/react": "18.2.66",
-    "@types/react-dom": "18.2.22",
-    "@types/three": "0.165.0",
-    "ajv": "8.17.1",
-    "ajv-keywords": "5.1.0",
-    "react-scripts": "5.0.1",
-    "typescript": "4.9.5"
+    "@babel/core": "7.29.16",
+    "@babel/preset-env": "7.29.14",
+    "@babel/preset-react": "7.29.7",
+    "@react-three/test-renderer": "9.1.1",
+    "@vitejs/plugin-react": "6.3.0",
+    "babel-jest": "30.5.2",
+    "jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
+    "vite": "8.4.0"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test"
+    "start": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "vite build",
+    "test": "jest"
   },
-  "proxy": "http://backend:8000",
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "glob": "15.0.0",
+    "test-exclude": {
+      "minimatch": "11.0.10"
+    }
   }
 }

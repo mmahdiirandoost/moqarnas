@@ -114,8 +114,8 @@ CSRF_TRUSTED_ORIGINS    = [o for o in CORS_ALLOWED_ORIGINS if o.startswith('http
 STRIPE_SECRET_KEY      = os.getenv('STRIPE_SECRET_KEY', '')
 STRIPE_PUBLISHABLE_KEY = os.getenv('STRIPE_PUBLISHABLE_KEY', '')
 STRIPE_WEBHOOK_SECRET  = os.getenv('STRIPE_WEBHOOK_SECRET', '')
-ANTHROPIC_API_KEY      = os.getenv('ANTHROPIC_API_KEY', '')
-ANTHROPIC_MODEL        = os.getenv('ANTHROPIC_MODEL', 'claude-sonnet-5-5')
+OPENAI_API_KEY         = os.getenv('OPENAI_API_KEY', '')
+OPENAI_MODEL           = os.getenv('OPENAI_MODEL', 'gpt-4.1-mini')
 
 EMAIL_BACKEND    = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'noreply@renovationplatform.com'

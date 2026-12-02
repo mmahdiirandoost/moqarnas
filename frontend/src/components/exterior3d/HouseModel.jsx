@@ -36,7 +36,7 @@ function SurfaceMaterial({ id, double }) {
     return (
       <meshPhysicalMaterial
         color={def.base} transparent opacity={def.opacity} roughness={def.rough} metalness={def.metal}
-        side={THREE.DoubleSide} depthWrite={false} emissive="#7c3aed" emissiveIntensity={glow}
+        side={THREE.DoubleSide} depthWrite={false} emissive="#1b9fb0" emissiveIntensity={glow}
       />
     );
   }
@@ -45,7 +45,7 @@ function SurfaceMaterial({ id, double }) {
       map={map} color={map ? '#ffffff' : (tint || def.base)}
       roughness={def.rough} metalness={def.metal}
       bumpMap={map && def.bump ? map : null} bumpScale={(def.bump || 0) * 0.5}
-      emissive="#7c3aed" emissiveIntensity={glow}
+      emissive="#1b9fb0" emissiveIntensity={glow}
       side={double ? THREE.DoubleSide : THREE.FrontSide}
     />
   );

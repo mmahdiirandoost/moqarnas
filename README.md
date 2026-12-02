@@ -1,6 +1,6 @@
-# Renovation Platform
+# moqarnas
 
-A full-stack renovation platform like Block Renovation — with an AI Design Studio powered by Claude, milestone-based Stripe payments, contractor bidding, and design compatibility scoring.
+A full-stack renovation platform like Block Renovation — with an AI Design Studio powered by OpenAI, milestone-based Stripe payments, contractor bidding, and design compatibility scoring.
 
 ---
 
@@ -30,12 +30,12 @@ Browser :80
 
 ## Services
 
-| Container | Image | Role |
+| Compose service | Image | Role |
 |-----------|-------|------|
-| `db` | postgres:15-alpine | Primary database |
-| `backend` | python:3.11-slim (multi-stage) | Django + Gunicorn |
-| `frontend` | node:20 → nginx:1.25 (multi-stage) | React SPA |
-| `nginx` | nginx:1.25-alpine | Reverse proxy + rate limiting |
+| `db_service` | postgres:16-alpine | Primary database |
+| `backend` | python:3.13-slim-bookworm (multi-stage) | Django + Gunicorn |
+| `front` | node:24-alpine → nginx:stable-alpine | React SPA built with Vite |
+| `nginx` | nginx:stable | Reverse proxy + rate limiting |
 
 ---
 
@@ -48,7 +48,7 @@ Browser :80
 ```bash
 cp .env.example .env
 # Then open .env and fill in:
-#   ANTHROPIC_API_KEY   — from console.anthropic.com
+#   OPENAI_API_KEY   — from https://platform.openai.com/api-keys
 #   STRIPE_SECRET_KEY   — from dashboard.stripe.com
 #   STRIPE_PUBLISHABLE_KEY
 #   DB_PASSWORD         — any strong password
@@ -90,7 +90,7 @@ docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py createsuperuser
 
 # DB shell
-docker compose exec db psql -U postgres -d renovation_db
+docker compose exec db_service psql -U postgres -d renovation_db
 
 # Stop
 docker compose down
@@ -114,6 +114,26 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 
 ---
 
+## Local demo data
+
+On a development instance with `DEBUG=True`, provide two distinct passwords
+of at least 14 characters as `DEMO_PASSWORD` and `DEMO_ADMIN_PASSWORD`, then run:
+
+```bash
+docker compose build backend
+docker compose up -d --wait
+docker compose exec -e DEMO_PASSWORD -e DEMO_ADMIN_PASSWORD backend python manage.py seed_demo
+```
+
+Sign in with `client`, `client2`, `designer`, `contractor`, `contractor2`, or
+`admin` at `renovate-demo.example`. The client account has an active renovation,
+a project accepting bids, and a completed project. It also has saved AI concepts,
+a floor plan, interior and exterior 3D designs, and a proposal. The second client
+has a separate draft project for testing account isolation.
+
+The command preserves existing demo records on repeat runs. It adds fictional
+payment history and saved AI outputs using the database directly.
+
 ## Project structure
 
 ```
@@ -134,7 +154,7 @@ renovation-platform/
 │       ├── designs/           # Design packages, materials
 │       ├── contractors/       # Profiles, bids, reviews
 │       ├── payments/          # Stripe escrow
-│       └── ai_design/         # Claude API integration
+│       └── ai_design/         # OpenAI API integration
 ├── frontend/
 │   ├── Dockerfile             # Multi-stage Node -> Nginx build
 │   ├── nginx-spa.conf         # SPA fallback
@@ -179,7 +199,7 @@ renovation-platform/
 
 ## AI Design Studio
 
-Client types a free-text idea → Claude generates:
+Client types a free-text idea → OpenAI generates:
 - Full design concept + style name
 - Color scheme with hex codes
 - Materials list with cost estimates
@@ -215,7 +235,7 @@ The room designer lets clients build a live 3D layout of their space by selectin
 4. Clicks an item → clicks the 3D floor to place it
 5. Rotates or removes items from the "Room" panel
 6. Clicks "Generate AI render prompt"
-7. Claude analyses the full layout and returns:
+7. OpenAI analyses the full layout and returns:
    - Photorealistic image generation prompt (copy → DALL-E / Midjourney)
    - Design compatibility score (0–100)
    - Room description for the client
@@ -233,7 +253,7 @@ The room designer lets clients build a live 3D layout of their space by selectin
 | GET/PATCH | `/api/room3d/designs/<id>/` | Get / update design |
 | POST | `/api/room3d/designs/<id>/items/` | Place furniture item |
 | POST | `/api/room3d/designs/<id>/save-layout/` | Bulk-save room state |
-| POST | `/api/room3d/designs/<id>/generate-prompt/` | **Claude AI prompt** |
+| POST | `/api/room3d/designs/<id>/generate-prompt/` | **OpenAI AI prompt** |
 | PATCH | `/api/room3d/items/<id>/` | Update item position/rotation |
 | DELETE | `/api/room3d/items/<id>/remove/` | Remove item from room |
 | POST | `/api/room3d/seed/` | Seed furniture catalogue (admin) |
@@ -276,12 +296,12 @@ The platform generates a detailed prompt — paste it into:
 ## Floor Plan Design — 2-step AI flow
 
 **Step 1 — Upload & analyze.** The user uploads a picture of their current plan (PNG/JPG/WebP, ≤10 MB).
-The backend resizes it and sends it to Claude's vision API, which returns rooms, doors, windows,
+The backend resizes it and sends it to the OpenAI Responses API with image input, which returns rooms, doors, windows,
 dimensions, weak points and fixed elements. The plan is redrawn as a clean SVG so the user can check
 that it was read correctly (or press *Re-analyze*).
 
 **Step 2 — Describe & generate.** The user describes the layout they want (style, must-haves, budget,
-"keep structure" toggle). Claude designs a new layout from the analysis. The result shows
+"keep structure" toggle). OpenAI designs a new layout from the analysis. The result shows
 before/after plans, furniture, a list of changes, circulation notes, structural notes and a rough cost —
 downloadable as SVG or PNG. A server-side validator flags overlapping or out-of-bounds rooms.
 
@@ -292,8 +312,8 @@ downloadable as SVG or PNG. A server-side validator flags overlapping or out-of-
 | POST | `/api/ai/floor-plans/<id>/analyze/` | Re-run Step 1 |
 | POST | `/api/ai/floor-plans/<id>/generate/` | **Step 2**: `description`, `style?`, `must_haves?`, `budget_range?`, `keep_structure?` |
 
-Configuration: `ANTHROPIC_API_KEY` (required) and `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`, must support vision).
-The frontend tests live next to the wizard: `cd frontend && CI=true npm test -- --watchAll=false`.
+Set `OPENAI_API_KEY` in the root `.env`. The backend uses the OpenAI Responses API and defaults to `gpt-4.1-mini`. If you set `OPENAI_MODEL`, choose a model that supports image input and JSON mode. Apply environment changes with `docker compose up -d --force-recreate backend nginx`.
+With Node.js 24, run the frontend tests with `cd frontend && npm ci && CI=true npm test -- --watchAll=false`.
 
 ---
 
@@ -368,7 +388,7 @@ Open **3D Designer** (`/room-designer`). Each interior or exterior design has fi
 - **Estimate & proposal**: markup, contingency, tax, discount, labour lines, client details and terms, with a live proposal, Print / PDF and CSV. **Create client link** gives the client a public page (`/proposal/<token>`, no login) where they approve or decline by typing their name. The designer sees the answer, and is warned if the total changed after the client signed.
 
 AI:
-- **AI Design Studio → Design it in 3D with AI** (interior or exterior): Claude designs the rooms or the house using only catalogue items, so everything is priced. The result opens as an editable 3D design with its floor plan already connected.
+- **AI Design Studio → Design it in 3D with AI** (interior or exterior): OpenAI designs the rooms or the house using only catalogue items, so everything is priced. The result opens as an editable 3D design with its floor plan already connected.
 - **Floor Plan Design → Open in 3D designer**: an analysed or newly generated plan becomes a connected 3D home.
 
 | Method | Endpoint | Purpose |
@@ -398,4 +418,4 @@ Exterior designer additions (from [docs/exterior-design-benchmark.md](docs/exter
 
 Run `python manage.py migrate` for migration `0005` (exterior photo).
 
-AI features need `ANTHROPIC_API_KEY`; without it everything else still works. Run `python manage.py migrate` for migrations `0003` and `0004`.
+AI features need `OPENAI_API_KEY`; without it everything else still works. Run `python manage.py migrate` for migrations `0003` and `0004`.

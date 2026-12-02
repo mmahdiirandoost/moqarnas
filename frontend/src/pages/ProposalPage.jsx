@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Brand from '../components/layout/Brand';
 import { useParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Printer } from 'lucide-react';
 import { proposalAPI } from '../services/api';
@@ -87,12 +88,11 @@ export default function ProposalPage() {
   const palette = board.moodboard.palette.length ? board.moodboard.palette : designPalette(lines, (data.brief || {}).palette || []);
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f6f4fa', padding: '24px 16px 60px' }}>
+    <div style={{ minHeight: '100vh', background: '#f2f4f0', padding: '24px 16px 60px' }}>
       <style>{PRINT_CSS}</style>
       <div className="proposal-no-print" style={{ maxWidth: 860, margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 10, background: 'var(--gradient-primary)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>R</div>
-          <span style={{ fontFamily: 'var(--font-display)', fontSize: 20 }}>Renovate</span>
+          <Brand compact />
         </div>
         <Button variant="secondary" size="sm" onClick={() => window.print()}><Printer size={14} /> Print / PDF</Button>
       </div>
@@ -104,7 +104,7 @@ export default function ProposalPage() {
         settings={board.estimate} terms={board.estimate.terms} approval={approval} options={options}
       />
 
-      <div className="proposal-no-print" style={{ maxWidth: 860, margin: '18px auto 0', background: '#fff', borderRadius: 14, padding: '22px 26px', boxShadow: '0 4px 24px rgba(30,20,51,0.08)' }} data-testid="proposal-response">
+      <div className="proposal-no-print" style={{ maxWidth: 860, margin: '18px auto 0', background: '#fff', borderRadius: 14, padding: '22px 26px', boxShadow: '0 4px 24px rgba(23,43,48,0.08)' }} data-testid="proposal-response">
         {answered && !changing ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             {approval.status === 'approved' ? <CheckCircle2 color="#067647" /> : <XCircle color="#b42318" />}

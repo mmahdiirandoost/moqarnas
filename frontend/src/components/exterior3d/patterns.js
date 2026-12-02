@@ -440,6 +440,21 @@ P.marble = (ctx, w, h, base, rng, o) => {
   }
 };
 
+P.upholstery = (ctx, w, h, base, rng) => {
+  fill(ctx, w, h, base);
+  const threads = 4;
+  for (let y = 0; y < h; y += threads) {
+    for (let x = 0; x < w; x += threads) {
+      const horizontal = ((x + y) / threads) % 2 === 0;
+      const tone = (rng() - 0.5) * 0.09;
+      ctx.fillStyle = shade(base, tone + 0.06);
+      ctx.fillRect(x, y, horizontal ? threads : 2, horizontal ? 2 : threads);
+      ctx.fillStyle = shade(base, tone - 0.045);
+      ctx.fillRect(x + 2, y + 2, horizontal ? 2 : 1, horizontal ? 1 : 2);
+    }
+  }
+};
+
 P.carpet = (ctx, w, h, base, rng) => {
   fill(ctx, w, h, base);
   blotches(ctx, w, h, 16, rng, 0.04, w * 0.1, w * 0.3);

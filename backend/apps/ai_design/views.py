@@ -8,6 +8,7 @@ from .serializers import (
     AIDesignRequestSerializer, AIDesignRequestListSerializer,
     SavedAIDesignSerializer,
 )
+from .openai_service import AIError
 from .services import AIDesignService
 
 
@@ -39,16 +40,22 @@ class GenerateDesignView(APIView):
         )
 
         svc = AIDesignService()
-        result = svc.generate_design({
-            'design_type': design_type,
-            'room_type': req.room_type,
-            'user_idea': req.user_idea,
-            'style': req.style,
-            'color_palette': req.color_palette,
-            'budget_range': req.budget_range,
-            'room_dimensions': req.room_dimensions,
-            'special_requirements': req.special_requirements,
-        })
+        try:
+            result = svc.generate_design({
+                'design_type': design_type,
+                'room_type': req.room_type,
+                'user_idea': req.user_idea,
+                'style': req.style,
+                'color_palette': req.color_palette,
+                'budget_range': req.budget_range,
+                'room_dimensions': req.room_dimensions,
+                'special_requirements': req.special_requirements,
+            })
+        except AIError as exc:
+            req.status = AIDesignRequest.Status.FAILED
+            req.error_message = exc.message
+            req.save(update_fields=['status', 'error_message', 'updated_at'])
+            return Response({'error': exc.message}, status=exc.status_code)
 
         if result.get('error') and not result.get('design_concept'):
             req.status = AIDesignRequest.Status.FAILED
@@ -163,7 +170,7 @@ class FloorPlanListCreateView(APIView):
     """
     GET  /api/ai/floor-plans/   — the user's floor plans
     POST /api/ai/floor-plans/   — STEP 1: multipart {image, name?, project?}
-                                  stores the image, has Claude read it, returns the analysis
+                                  stores the image, has OpenAI read it, returns the analysis
     """
     parser_classes = [MultiPartParser, FormParser]
 

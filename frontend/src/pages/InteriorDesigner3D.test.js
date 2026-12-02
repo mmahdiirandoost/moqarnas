@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import InteriorDesigner3D from './InteriorDesigner3D';

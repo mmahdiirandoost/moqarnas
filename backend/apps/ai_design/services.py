@@ -1,19 +1,15 @@
-import anthropic
 import json
-from django.conf import settings
+
+from .openai_service import AIError, call_json, call_text, client_and_model
 
 
 class AIDesignService:
     """
-    Claude-powered design generator for 3 design types:
+    OpenAI-powered design generator for 3 design types:
       1. Interior Design  — rooms, materials, color schemes
       2. Exterior Design  — facades, landscaping, outdoor spaces
       3. Floor Plan Design — space planning, layout, traffic flow
     """
-
-    def __init__(self):
-        self.client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-        self.model  = "claude-opus-4-6"
 
     # ── Public entry points ──────────────────────────────────────────
 
@@ -35,10 +31,10 @@ class AIDesignService:
             "Return ONLY the image prompt (2-3 sentences), no preamble."
         )
         try:
-            msg = self.client.messages.create(model=self.model, max_tokens=300,
-                messages=[{"role":"user","content":prompt}])
-            return msg.content[0].text.strip()
-        except Exception:
+            client, model = client_and_model()
+            text, _ = call_text(client, model, 'You write architectural render prompts.', prompt, 300)
+            return text
+        except AIError:
             return f"Photorealistic {style} {design_type} design of {room_type}, professional photography, 8K"
 
     def analyze_compatibility(self, design_data, project_data):
@@ -61,12 +57,12 @@ Return JSON:
 "recommendations":["..."],"summary":"..."}}
 """
         try:
-            msg = self.client.messages.create(model=self.model, max_tokens=1024,
-                messages=[{"role":"user","content":prompt}])
-            text = self._clean_json(msg.content[0].text)
-            return json.loads(text)
-        except Exception as e:
-            return {"score":50,"is_buildable":True,"issues":[],"recommendations":[],"summary":"Analysis unavailable.","error":str(e)}
+            client, model = client_and_model()
+            data, _ = call_json(client, model, 'Return a JSON object assessing design compatibility.', prompt, 1024)
+            return data
+        except AIError as exc:
+            return {"score": 50, "is_buildable": True, "issues": [], "recommendations": [],
+                    "summary": "Analysis unavailable.", "error": exc.message}
 
     # ── Interior ─────────────────────────────────────────────────────
 
@@ -102,7 +98,7 @@ Generate a full interior design package. Return ONLY this JSON:
   "key_features": ["Feature 1","Feature 2","Feature 3","Feature 4","Feature 5"],
   "image_prompt": "Photorealistic interior render prompt, 2-3 sentences"
 }}"""
-        return self._call_claude(prompt)
+        return self._generate_json(prompt)
 
     # ── Exterior ─────────────────────────────────────────────────────
 
@@ -139,7 +135,7 @@ Generate a complete exterior design package. Return ONLY this JSON:
   "key_features": ["Feature 1","Feature 2","Feature 3","Feature 4","Feature 5"],
   "image_prompt": "Photorealistic exterior architectural visualization prompt, 2-3 sentences, specify time of day and season"
 }}"""
-        return self._call_claude(prompt)
+        return self._generate_json(prompt)
 
     # ── Floor Plan ───────────────────────────────────────────────────
 
@@ -180,49 +176,29 @@ Generate a complete floor plan design package. Return ONLY this JSON:
   "key_features": ["Open sight lines","Dedicated zones","Natural light maximized","Storage integrated","Flexible layout"],
   "image_prompt": "Professional architectural floor plan render or bird's eye view of the space, showing furniture placement and room zones, clean lines, 2-3 sentences"
 }}"""
-        return self._call_claude(prompt)
+        return self._generate_json(prompt)
 
     # ── Helpers ──────────────────────────────────────────────────────
 
-    def _call_claude(self, prompt):
-        try:
-            msg = self.client.messages.create(
-                model=self.model, max_tokens=4096,
-                system="You are an expert designer. Always return valid JSON only — no markdown, no preamble.",
-                messages=[{"role":"user","content":prompt}],
-            )
-            raw   = msg.content[0].text
-            tokens = msg.usage.input_tokens + msg.usage.output_tokens
-            parsed = self._parse(raw)
-            parsed['tokens_used'] = tokens
-            return parsed
-        except anthropic.APIError as e:
-            return {"error": str(e), "tokens_used": 0}
-
-    def _clean_json(self, text):
-        text = text.strip()
-        if "```json" in text: text = text.split("```json")[1].split("```")[0].strip()
-        elif "```" in text:   text = text.split("```")[1].split("```")[0].strip()
-        return text
-
-    def _parse(self, raw):
-        try:
-            data = json.loads(self._clean_json(raw))
-            return {
-                "design_concept":          data.get("design_concept",""),
-                "style_name":              data.get("style_name",""),
-                "color_scheme":            data.get("color_scheme",{}),
-                "materials_suggestions":   data.get("materials_suggestions",[]),
-                "estimated_cost_breakdown":data.get("estimated_cost_breakdown",{}),
-                "shopping_list":           data.get("shopping_list",[]),
-                "design_phases":           data.get("design_phases",[]),
-                "floor_plan_zones":        data.get("floor_plan_zones",[]),
-                "traffic_flow":            data.get("traffic_flow",""),
-                "contractor_brief":        data.get("contractor_brief",""),
-                "compatibility_notes":     data.get("compatibility_notes",""),
-                "key_features":            data.get("key_features",[]),
-                "image_prompt":            data.get("image_prompt",""),
-                "error": None,
-            }
-        except json.JSONDecodeError as e:
-            return {"design_concept": raw, "error": f"Parse error: {e}", "raw": raw}
+    def _generate_json(self, prompt):
+        client, model = client_and_model()
+        data, tokens = call_json(
+            client, model, 'You are an expert designer. Always return a JSON object.', prompt, 4096,
+        )
+        return {
+            "design_concept":          data.get("design_concept",""),
+            "style_name":              data.get("style_name",""),
+            "color_scheme":            data.get("color_scheme",{}),
+            "materials_suggestions":   data.get("materials_suggestions",[]),
+            "estimated_cost_breakdown":data.get("estimated_cost_breakdown",{}),
+            "shopping_list":           data.get("shopping_list",[]),
+            "design_phases":           data.get("design_phases",[]),
+            "floor_plan_zones":        data.get("floor_plan_zones",[]),
+            "traffic_flow":            data.get("traffic_flow",""),
+            "contractor_brief":        data.get("contractor_brief",""),
+            "compatibility_notes":     data.get("compatibility_notes",""),
+            "key_features":            data.get("key_features",[]),
+            "image_prompt":            data.get("image_prompt",""),
+            "error": None,
+            "tokens_used": tokens,
+        }

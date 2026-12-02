@@ -194,7 +194,7 @@ class GenerateRenderPromptView(APIView):
     """
     POST /api/room3d/designs/<id>/generate-prompt/
 
-    Calls Claude to build a photorealistic image-generation prompt
+    Calls OpenAI to build a photorealistic image-generation prompt
     from the current room layout + selected items.
     Returns the prompt + suggestions — does NOT call an image API.
     """
@@ -364,7 +364,7 @@ import secrets
 from django.utils import timezone
 from rest_framework.throttling import AnonRateThrottle
 from .ai_design_service import AIDesignService, AIDesignRequestSerializer
-from .claude import AIError
+from apps.ai_design.openai_service import AIError
 
 
 class _ShareView(APIView):

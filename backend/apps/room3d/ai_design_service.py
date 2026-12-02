@@ -1,5 +1,5 @@
 """
-AI → 3D design: Claude turns a client brief into a complete, editable 3D design that only uses
+AI → 3D design: OpenAI turns a client brief into a complete, editable 3D design that only uses
 real catalogue items (so every finish and piece of furniture has a price).
 
 The browser sends its catalogue (ids, names, where each material may be used, units, prices);
@@ -15,7 +15,7 @@ from rest_framework import serializers
 
 from . import interior_schema as ins
 from . import exterior_schema as xs
-from .claude import AIError, client_and_model, call_json
+from apps.ai_design.openai_service import AIError, client_and_model, call_json
 
 HEX_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 MAX_AI_ROOMS = 12
@@ -206,12 +206,12 @@ class AIDesignService:
 
     def __init__(self):
         self.client, self.model = client_and_model(
-            'AI design is not set up on the server (ANTHROPIC_API_KEY is missing). Add it to your .env file and restart the backend.'
+            'AI design is not set up on the server (OPENAI_API_KEY is missing). Add it to your .env file and restart the backend.'
         )
 
     def design(self, req):
         data, tokens = call_json(self.client, self.model, SYSTEM_PROMPT,
-                                 [{'type': 'text', 'text': build_prompt(req)}], max_tokens=6000)
+                                 build_prompt(req), max_tokens=6000)
         result = normalize_interior(data, req) if req['kind'] == 'interior' else normalize_exterior(data, req)
         return result, tokens
 

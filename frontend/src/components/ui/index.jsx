@@ -4,16 +4,16 @@ import React from 'react';
 export function Button({ children, variant='primary', size='md', loading, style:ext, disabled, type='button', ...props }) {
   const base = {
     display:'inline-flex', alignItems:'center', justifyContent:'center', gap:6,
-    fontWeight:500, borderRadius:10, border:'none', cursor: disabled||loading?'not-allowed':'pointer',
+    fontWeight:600, borderRadius:'var(--radius-md)', border:'none', cursor: disabled||loading?'not-allowed':'pointer',
     opacity: disabled||loading?0.6:1, fontFamily:'inherit', transition:'all 0.15s',
     whiteSpace:'nowrap', textDecoration:'none',
   };
   const V = {
-    primary:   { background:'var(--gradient-primary)', color:'#fff', boxShadow:'0 4px 14px rgba(124,58,237,0.35)' },
+    primary:   { background:'var(--gradient-primary)', color:'#fff', boxShadow:'0 4px 14px rgba(8,119,134,0.35)' },
     secondary: { background:'#fff', color:'var(--color-text-primary)', border:'1.5px solid var(--color-border)', boxShadow:'var(--shadow-sm)' },
     ghost:     { background:'transparent', color:'var(--color-text-secondary)' },
     danger:    { background:'var(--color-red)', color:'#fff' },
-    magenta:   { background:'var(--gradient-primary)', color:'#fff', boxShadow:'0 4px 14px rgba(217,70,239,0.35)' },
+    magenta:   { background:'var(--gradient-primary)', color:'#fff', boxShadow:'0 4px 14px rgba(54,98,106,0.35)' },
     outline:   { background:'transparent', color:'var(--color-accent)', border:'1.5px solid var(--color-accent)' },
   };
   const S = {
@@ -41,7 +41,7 @@ export const Input = React.forwardRef(function Input({label,error,hint,style:ext
           border:`1.5px solid ${error?'var(--color-red)':'var(--color-border)'}`,
           background:'#fff',outline:'none',boxSizing:'border-box',
           fontFamily:'inherit',color:'var(--color-text-primary)',transition:'all 0.15s',...ext}}
-        onFocus={e=>{e.target.style.borderColor='var(--color-accent)';e.target.style.boxShadow='0 0 0 3px rgba(124,58,237,0.12)';}}
+        onFocus={e=>{e.target.style.borderColor='var(--color-accent)';e.target.style.boxShadow='0 0 0 3px rgba(8,119,134,0.12)';}}
         onBlur={e=>{e.target.style.borderColor=error?'var(--color-red)':'var(--color-border)';e.target.style.boxShadow='none';}}
         {...props}/>
       {hint && !error && <p style={{fontSize:12,color:'var(--color-text-muted)',margin:0}}>{hint}</p>}
@@ -60,7 +60,7 @@ export const Textarea = React.forwardRef(function Textarea({label,error,rows=4,s
           border:`1.5px solid ${error?'var(--color-red)':'var(--color-border)'}`,
           background:'#fff',outline:'none',boxSizing:'border-box',
           fontFamily:'inherit',color:'var(--color-text-primary)',resize:'vertical',lineHeight:1.6,...ext}}
-        onFocus={e=>{e.target.style.borderColor='var(--color-accent)';e.target.style.boxShadow='0 0 0 3px rgba(124,58,237,0.12)';}}
+        onFocus={e=>{e.target.style.borderColor='var(--color-accent)';e.target.style.boxShadow='0 0 0 3px rgba(8,119,134,0.12)';}}
         onBlur={e=>{e.target.style.borderColor=error?'var(--color-red)':'var(--color-border)';e.target.style.boxShadow='none';}}
         {...props}/>
       {error && <p style={{color:'var(--color-red)',fontSize:12,margin:0}}>{error}</p>}
@@ -78,7 +78,7 @@ export const Select = React.forwardRef(function Select({label,error,options=[],s
           border:`1.5px solid ${error?'var(--color-red)':'var(--color-border)'}`,
           background:'#fff',outline:'none',boxSizing:'border-box',
           fontFamily:'inherit',color:'var(--color-text-primary)',cursor:'pointer',...ext}}
-        onFocus={e=>{e.target.style.borderColor='var(--color-accent)';e.target.style.boxShadow='0 0 0 3px rgba(124,58,237,0.12)';}}
+        onFocus={e=>{e.target.style.borderColor='var(--color-accent)';e.target.style.boxShadow='0 0 0 3px rgba(8,119,134,0.12)';}}
         onBlur={e=>{e.target.style.borderColor=error?'var(--color-red)':'var(--color-border)';e.target.style.boxShadow='none';}}
         {...props}>
         {options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
@@ -91,7 +91,7 @@ export const Select = React.forwardRef(function Select({label,error,options=[],s
 // ── Card ──────────────────────────────────────────────────────────────
 export function Card({children,style:ext,onClick,hover=true,...props}){
   return (
-    <div style={{background:'#fff',borderRadius:14,border:'1px solid var(--color-border)',
+    <div style={{background:'var(--color-surface)',borderRadius:'var(--radius-lg)',border:'1px solid var(--color-border)',
       boxShadow:'var(--shadow-sm)',cursor:onClick?'pointer':undefined,
       transition:'box-shadow 0.2s,border-color 0.2s,transform 0.15s',...ext}}
       onClick={onClick}
@@ -152,8 +152,8 @@ export function Modal({isOpen,onClose,title,children,size='md'}){
   const W={sm:400,md:540,lg:720,xl:900}[size];
   return (
     <div style={{position:'fixed',inset:0,zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
-      <div style={{position:'absolute',inset:0,background:'rgba(30,20,51,0.5)',backdropFilter:'blur(4px)'}} onClick={onClose}/>
-      <div style={{position:'relative',width:'100%',maxWidth:W,background:'#fff',borderRadius:20,boxShadow:'0 24px 64px rgba(124,58,237,0.2)',overflow:'hidden',animation:'fadeIn 0.2s ease'}}>
+      <div style={{position:'absolute',inset:0,background:'rgba(23,43,48,0.5)',backdropFilter:'blur(4px)'}} onClick={onClose}/>
+      <div style={{position:'relative',width:'100%',maxWidth:W,background:'#fff',borderRadius:20,boxShadow:'0 24px 64px rgba(8,119,134,0.2)',overflow:'hidden',animation:'fadeIn 0.2s ease'}}>
         {title && (
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'18px 24px',borderBottom:'1px solid var(--color-border)'}}>
             <h2 style={{fontSize:17,fontWeight:600,margin:0}}>{title}</h2>
@@ -196,7 +196,7 @@ export function GradientIcon({children,size=40,gradient}){
     <div style={{width:size,height:size,borderRadius:size*0.3,
       background:gradient||'var(--gradient-primary)',
       display:'flex',alignItems:'center',justifyContent:'center',
-      boxShadow:'0 4px 14px rgba(124,58,237,0.3)',flexShrink:0}}>
+      boxShadow:'0 4px 14px rgba(8,119,134,0.3)',flexShrink:0}}>
       {children}
     </div>
   );
@@ -210,12 +210,12 @@ export function DesignTypeCard({icon,title,description,gradient,onClick,active})
       border:`2px solid ${active?'var(--color-accent)':'var(--color-border)'}`,
       background:active?'var(--color-accent-light)':'#fff',
       transition:'all 0.2s',
-      boxShadow:active?'0 0 0 3px rgba(124,58,237,0.15)':'var(--shadow-sm)',
+      boxShadow:active?'0 0 0 3px rgba(8,119,134,0.15)':'var(--shadow-sm)',
     }}
     onMouseEnter={e=>{if(!active){e.currentTarget.style.borderColor='var(--color-border-strong)';e.currentTarget.style.boxShadow='var(--shadow-md)';}}}
     onMouseLeave={e=>{if(!active){e.currentTarget.style.borderColor='var(--color-border)';e.currentTarget.style.boxShadow='var(--shadow-sm)';}}}
     >
-      <div style={{width:44,height:44,borderRadius:12,background:gradient||'var(--gradient-primary)',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:12,boxShadow:'0 4px 12px rgba(124,58,237,0.25)'}}>
+      <div style={{width:44,height:44,borderRadius:12,background:gradient||'var(--gradient-primary)',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:12,boxShadow:'0 4px 12px rgba(8,119,134,0.25)'}}>
         {icon}
       </div>
       <div style={{fontSize:15,fontWeight:600,marginBottom:4,color:active?'var(--color-accent-dark)':'var(--color-text-primary)'}}>{title}</div>
@@ -234,7 +234,7 @@ export function ScoreRing({ score = 0, size = 80 }) {
   const color = value >= 70 ? '#10b981' : value >= 40 ? '#f59e0b' : '#ef4444';
   return (
     <svg width={size} height={size} viewBox={'0 0 ' + size + ' ' + size}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#ede9fe" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e1f1f0" strokeWidth={stroke} />
       <circle
         cx={size / 2} cy={size / 2} r={r} fill="none"
         stroke={color} strokeWidth={stroke} strokeLinecap="round"

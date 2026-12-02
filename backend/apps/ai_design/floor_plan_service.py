@@ -1,24 +1,23 @@
 """
 Floor plan AI service.
 
-Step 1  analyze()  — Claude vision reads an uploaded plan image -> structured rooms/openings
-Step 2  generate() — Claude designs a NEW layout from that analysis + the user's description
+Step 1  analyze()  — OpenAI vision reads an uploaded plan image -> structured rooms/openings
+Step 2  generate() — OpenAI designs a NEW layout from that analysis + the user's description
 
 Coordinates are metres, origin = top-left of the building, x -> right, y -> down.
 Every room is an axis-aligned rectangle {x, y, w, h}.
 """
-import base64
 import io
 import json
-import re
 
-import anthropic
-from django.conf import settings
 from PIL import Image, ImageOps
 
+from .openai_service import AIError as FloorPlanError
+from .openai_service import call_json, client_and_model, image_input
+
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024      # reject bigger uploads
-MAX_EDGE_PX = 1568                       # Claude's recommended max image edge
-MAX_SEND_BYTES = 4_500_000               # stay below the API's 5 MB image limit
+MAX_EDGE_PX = 1568                       # cap image detail and upload time
+MAX_SEND_BYTES = 4_500_000               # cap encoded image payload size
 ALLOWED_FORMATS = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'WEBP': 'image/webp', 'GIF': 'image/png'}
 
 ROOM_TYPES = {
@@ -26,15 +25,6 @@ ROOM_TYPES = {
     'office', 'storage', 'laundry', 'balcony', 'garage', 'utility', 'other',
 }
 OPENING_KINDS = {'door', 'window', 'opening'}
-
-
-class FloorPlanError(Exception):
-    """Raised for any user-facing floor plan failure."""
-
-    def __init__(self, message, status_code=400):
-        super().__init__(message)
-        self.message = message
-        self.status_code = status_code
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -88,17 +78,6 @@ def prepare_image(uploaded_file):
 # JSON helpers
 # ─────────────────────────────────────────────────────────────────────
 
-def _extract_json(text):
-    text = (text or '').strip()
-    fence = re.search(r'```(?:json)?\s*(.*?)```', text, re.S)
-    if fence:
-        text = fence.group(1).strip()
-    start, end = text.find('{'), text.rfind('}')
-    if start == -1 or end == -1 or end <= start:
-        raise ValueError('No JSON object found')
-    return json.loads(text[start:end + 1])
-
-
 def _num(value, default=0.0):
     try:
         n = float(value)
@@ -120,7 +99,7 @@ def _str_list(value, limit=12, item_limit=400):
 
 
 def normalize_plan(plan):
-    """Coerce Claude's plan JSON into a clean, renderer-safe structure."""
+    """Coerce OpenAI's plan JSON into a clean, renderer-safe structure."""
     plan = plan if isinstance(plan, dict) else {}
     rooms = []
     for i, r in enumerate(plan.get('rooms') or []):
@@ -320,48 +299,16 @@ Return ONLY this JSON (keep text fields concise):
 class FloorPlanService:
 
     def __init__(self):
-        key = getattr(settings, 'ANTHROPIC_API_KEY', '')
-        if not key:
-            raise FloorPlanError(
-                'ANTHROPIC_API_KEY is not configured on the server. Add it to your .env file and restart the backend.',
-                status_code=503,
-            )
-        self.client = anthropic.Anthropic(api_key=key, timeout=150.0, max_retries=1)
-        self.model = getattr(settings, 'ANTHROPIC_MODEL', 'claude-sonnet-5-5')
+        self.client, self.model = client_and_model()
 
-    # ── low-level call ───────────────────────────────────────────────
     def _call(self, content, max_tokens):
-        try:
-            msg = self.client.messages.create(
-                model=self.model,
-                max_tokens=max_tokens,
-                system=SYSTEM_PROMPT,
-                messages=[{'role': 'user', 'content': content}],
-            )
-        except anthropic.AuthenticationError:
-            raise FloorPlanError('The Anthropic API key was rejected. Check ANTHROPIC_API_KEY.', 503)
-        except anthropic.RateLimitError:
-            raise FloorPlanError('The AI service is rate-limited right now. Please retry in a minute.', 429)
-        except anthropic.APITimeoutError:
-            raise FloorPlanError('The AI took too long to respond. Please try again.', 504)
-        except anthropic.APIError as e:
-            raise FloorPlanError(f'AI service error: {getattr(e, "message", str(e))}', 502)
-
-        text = ''.join(b.text for b in msg.content if getattr(b, 'type', '') == 'text')
-        tokens = (msg.usage.input_tokens or 0) + (msg.usage.output_tokens or 0)
-        try:
-            return _extract_json(text), tokens
-        except (ValueError, json.JSONDecodeError):
-            raise FloorPlanError('The AI returned an unreadable answer. Please try again.', 502)
+        return call_json(self.client, self.model, SYSTEM_PROMPT, content, max_tokens)
 
     # ── Step 1 ───────────────────────────────────────────────────────
     def analyze(self, image_bytes, media_type):
         content = [
-            {'type': 'image', 'source': {
-                'type': 'base64', 'media_type': media_type,
-                'data': base64.b64encode(image_bytes).decode('ascii'),
-            }},
-            {'type': 'text', 'text': ANALYSIS_PROMPT},
+            image_input(image_bytes, media_type),
+            {'type': 'input_text', 'text': ANALYSIS_PROMPT},
         ]
         data, tokens = self._call(content, max_tokens=4096)
 
@@ -405,7 +352,7 @@ class FloorPlanService:
     # ── Step 2 ───────────────────────────────────────────────────────
     def generate(self, analysis, description, style='', must_haves='', budget_range='', keep_structure=True):
         prompt = build_generation_prompt(analysis, description, style, must_haves, budget_range, keep_structure)
-        data, tokens = self._call([{'type': 'text', 'text': prompt}], max_tokens=7000)
+        data, tokens = self._call(prompt, max_tokens=7000)
 
         plan = normalize_plan(data.get('plan'))
         if not plan['rooms']:

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Brand from '../layout/Brand';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
@@ -6,9 +7,9 @@ import { Eye, EyeOff, Home, Hammer, Brush, UserPlus } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
 
 const ROLES = [
-  { value:'client',     label:'Homeowner',  icon:Home,   desc:'I want to renovate', gradient:'linear-gradient(135deg,#7c3aed,#a855f7)' },
-  { value:'designer',   label:'Designer',   icon:Brush,  desc:'I design spaces',    gradient:'linear-gradient(135deg,#d946ef,#ec4899)' },
-  { value:'contractor', label:'Contractor', icon:Hammer, desc:'I build projects',   gradient:'linear-gradient(135deg,#6366f1,#8b5cf6)' },
+  { value:'client',     label:'Homeowner',  icon:Home,   desc:'I want to renovate', gradient:'linear-gradient(135deg,#087786,#178b99)' },
+  { value:'designer',   label:'Designer',   icon:Brush,  desc:'I design spaces',    gradient:'linear-gradient(135deg,#36626a,#4c7073)' },
+  { value:'contractor', label:'Contractor', icon:Hammer, desc:'I build projects',   gradient:'linear-gradient(135deg,#375d6a,#178b99)' },
 ];
 
 export default function RegisterPage() {
@@ -41,28 +42,25 @@ export default function RegisterPage() {
     background:'#fff', outline:'none', boxSizing:'border-box',
     fontFamily:'inherit', color:'var(--color-text-primary)', transition:'all 0.15s',
   });
-  const onFocus = e => { e.target.style.borderColor='var(--color-accent)'; e.target.style.boxShadow='0 0 0 3px rgba(124,58,237,0.12)'; };
+  const onFocus = e => { e.target.style.borderColor='var(--color-accent)'; e.target.style.boxShadow='0 0 0 3px rgba(8,119,134,0.12)'; };
   const onBlur  = (err) => e => { e.target.style.borderColor=err?'var(--color-red)':'var(--color-border)'; e.target.style.boxShadow='none'; };
 
   return (
-    <div style={{ minHeight:'100vh', background:'var(--gradient-dark)', display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}>
+    <div className="blueprint-surface" style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}>
 
       {/* Card */}
-      <div style={{ width:'100%', maxWidth:580, background:'#fff', borderRadius:24, boxShadow:'0 32px 80px rgba(30,20,51,0.4)', overflow:'hidden' }}>
+      <div style={{ width:'100%', maxWidth:580, background:'#fff', borderRadius:24, boxShadow:'0 32px 80px rgba(23,43,48,0.4)', overflow:'hidden' }}>
 
         {/* Card header */}
         <div style={{ background:'var(--gradient-dark)', padding:'30px 36px 26px', position:'relative', overflow:'hidden' }}>
-          <div style={{ position:'absolute', top:-60, right:-60, width:200, height:200, borderRadius:'50%', background:'radial-gradient(circle,rgba(124,58,237,0.3),transparent 70%)' }}/>
-          <div style={{ position:'absolute', bottom:-40, left:80, width:140, height:140, borderRadius:'50%', background:'radial-gradient(circle,rgba(217,70,239,0.2),transparent 70%)' }}/>
+          <div style={{ position:'absolute', top:-60, right:-60, width:200, height:200, borderRadius:'50%', background:'radial-gradient(circle,rgba(8,119,134,0.3),transparent 70%)' }}/>
+          <div style={{ position:'absolute', bottom:-40, left:80, width:140, height:140, borderRadius:'50%', background:'radial-gradient(circle,rgba(54,98,106,0.2),transparent 70%)' }}/>
 
           <Link to="/" style={{ display:'inline-flex', alignItems:'center', gap:10, textDecoration:'none', marginBottom:22, position:'relative' }}>
-            <div style={{ width:38, height:38, borderRadius:10, background:'var(--gradient-primary)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 4px 14px rgba(124,58,237,0.5)' }}>
-              <span style={{ color:'#fff', fontWeight:800, fontSize:17 }}>R</span>
-            </div>
-            <span style={{ fontFamily:'var(--font-display)', fontSize:20, color:'#fff' }}>Renovate</span>
+            <Brand inverse />
           </Link>
 
-          <h1 style={{ fontFamily:'var(--font-display)', fontSize:30, fontWeight:400, color:'#fff', marginBottom:5, position:'relative' }}>Create your account</h1>
+          <h1 style={{ fontFamily:'var(--font-display)', fontSize:30, fontWeight:700, color:'#fff', marginBottom:5, position:'relative' }}>Create your account</h1>
           <p style={{ color:'rgba(255,255,255,0.45)', fontSize:14, position:'relative' }}>Join thousands transforming their spaces with AI.</p>
         </div>
 
@@ -84,7 +82,7 @@ export default function RegisterPage() {
                         border:`2px solid ${active?'var(--color-accent)':'var(--color-border)'}`,
                         background: active?'var(--color-accent-light)':'#fafafa',
                         cursor:'pointer', transition:'all 0.15s',
-                        boxShadow: active?'0 0 0 3px rgba(124,58,237,0.12)':'none',
+                        boxShadow: active?'0 0 0 3px rgba(8,119,134,0.12)':'none',
                       }}>
                       <div style={{ width:32, height:32, borderRadius:8, background: active?gradient:'#e9e9ef', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 8px', transition:'background 0.2s' }}>
                         <Icon size={15} color={active?'#fff':'var(--color-text-muted)'}/>
@@ -170,11 +168,11 @@ export default function RegisterPage() {
             {/* Submit */}
             <button type="submit" disabled={loading} style={{
               marginTop:8, width:'100%', padding:'13px', borderRadius:11, border:'none',
-              background: loading?'rgba(124,58,237,0.5)':'var(--gradient-primary)',
+              background: loading?'rgba(8,119,134,0.5)':'var(--gradient-primary)',
               color:'#fff', fontSize:15, fontWeight:600, fontFamily:'inherit',
               cursor: loading?'not-allowed':'pointer',
               display:'flex', alignItems:'center', justifyContent:'center', gap:8,
-              boxShadow:'0 4px 16px rgba(124,58,237,0.4)', transition:'all 0.15s',
+              boxShadow:'0 4px 16px rgba(8,119,134,0.4)', transition:'all 0.15s',
             }}>
               {loading
                 ? <><span style={{width:16,height:16,border:'2px solid rgba(255,255,255,0.4)',borderTopColor:'#fff',borderRadius:'50%',display:'inline-block',animation:'spin 0.7s linear infinite'}}/> Creating account...</>
